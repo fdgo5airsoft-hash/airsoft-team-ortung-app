@@ -8,7 +8,7 @@ Der Ordner `app/` ist die fertige App. Es gibt keinen Build-Schritt.
 GPS, Kompass und Kamera funktionieren nur über **https**. Zwei Wege:
 
 - **Netlify Drop:** https://app.netlify.com/drop öffnen und den Ordner `app` hineinziehen (kostenloses Konto nötig, damit die Seite dauerhaft bleibt).
-- **GitHub Pages:** Inhalt von `app/` in ein öffentliches Repository legen, dann Settings → Pages → Branch auswählen.
+- **GitHub Pages:** einmalig Settings → Pages → Source „GitHub Actions“ wählen. Danach veröffentlicht `.github/workflows/pages.yml` den Ordner `app/` bei jedem Push auf `main` unter https://fdgo5airsoft-hash.github.io/airsoft-team-ortung-app/
 
 ## Auf dem Handy
 
