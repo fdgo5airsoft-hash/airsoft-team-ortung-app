@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Airsoft-Mesh</title>
+<meta name="claude:search" content="Handy-App für Airsoft-Teams: Karte mit den Positionen aller Mitspieler, verbunden durch Mesh-Linien. Läuft hier als Demo mit simulierten Spielern, Reglern für Teamgröße und Empfang, Nachtmodus und Statustasten für Hit, Hilfe und Sammeln. Ähnlich wie ein Live-Standort-Tracker oder Blue-Force-Tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4ecd6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mesh">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="icon" href="icons/192.png">
+<link rel="preload" href="vendor/overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg hidden><defs>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-team" viewBox="0 0 24 24"><circle cx="6" cy="17" r="2.6"/><circle cx="18" cy="15" r="2.6"/><circle cx="11" cy="6" r="2.6"/><path d="M7 14.6 10 8.4M8.6 16.6l6.8-1.1M12.6 8.1l3.8 4.8"/></symbol>
+<symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></symbol>
+<symbol id="i-north" viewBox="0 0 24 24"><path d="M12 3l5 9H7z" fill="currentColor"/><path d="M7 12l5 9 5-9"/></symbol>
+<symbol id="i-hit" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><path d="M12 4v10M12 18.5v.5"/></symbol>
+<symbol id="i-rally" viewBox="0 0 24 24"><path d="M12 4l8.5 15h-17z"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 2l7 18-7-4.5L5 20z" fill="currentColor"/></symbol>
+<symbol id="i-cross" viewBox="0 0 48 48"><path d="M24 2v17M24 29v17M2 24h17M29 24h17"/><circle cx="24" cy="24" r="1.6" fill="currentColor"/></symbol>
+</defs></svg>
+
+<canvas id="map" aria-label="Karte mit den Positionen des Teams"></canvas>
+
+<div id="game" hidden>
+  <header>
+    <button id="team" class="pill"><svg><use href="#i-team"/></svg><span id="state">Verbinde…</span></button>
+    <button id="menu" class="round" aria-label="Menü"><svg><use href="#i-menu"/></svg></button>
+  </header>
+  <p id="note" role="status" hidden></p>
+  <button id="alert" hidden></button>
+  <nav aria-label="Karte">
+    <button id="north" class="round" aria-label="Karte in Blickrichtung drehen" aria-pressed="false"><svg><use href="#i-north"/></svg></button>
+    <button id="locate" class="round" aria-label="Auf mich zentrieren"><svg><use href="#i-locate"/></svg></button>
+  </nav>
+  <div id="scale"><i></i><span></span></div>
+  <footer>
+    <section id="card" hidden aria-live="polite">
+      <svg id="c-arrow"><use href="#i-arrow"/></svg>
+      <div><h2 id="c-name"></h2><p id="c-sub"></p></div><strong id="c-dist"></strong>
+      <button id="c-close" class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button>
+    </section>
+    <div id="acts">
+      <button id="hit" aria-pressed="false"><svg><use href="#i-hit"/></svg><span>Hit</span></button>
+      <button id="help" aria-pressed="false"><svg><use href="#i-help"/></svg><span>Brauche Hilfe</span></button>
+      <button id="rally" aria-pressed="false"><svg><use href="#i-rally"/></svg><span>Sammeln hier</span></button>
+    </div>
+  </footer>
+</div>
+<aside id="side" hidden aria-label="Team"><h2>Team</h2><ul class="list"></ul></aside>
+<a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+
+<div id="pick" hidden>
+  <svg class="cross"><use href="#i-cross"/></svg>
+  <div class="bar"><p id="p-text"></p><div class="row"><button id="p-no">Abbrechen</button><button id="p-gps">Ich stehe dort</button><button id="p-ok" class="main">Punkt setzen</button></div></div>
+</div>
+
+<main id="start">
+  <h1>Airsoft-Mesh</h1>
+  <p id="lead">Finde dein Team auf der Karte, live und ohne Funkspruch.</p>
+  <form id="f-start">
+    <label for="name">Dein Rufname</label>
+    <input id="name" maxlength="14" autocomplete="nickname" autocapitalize="words" required>
+    <label class="check"><input type="checkbox" id="watch"> Nur zuschauen, ohne eigene Position (Orga am Laptop)</label>
+    <button id="b-resume" class="main" hidden>Weiter im letzten Spiel</button>
+    <div class="row"><button id="b-new" class="main">Spiel erstellen</button><button id="b-join">Beitreten</button></div>
+  </form>
+  <div class="row"><button id="b-maps" class="plain">Karte vorbereiten</button><button id="b-demo" class="plain">Demo ansehen</button></div>
+</main>
+
+<dialog id="d-menu"><div class="head"><h2>Menü</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
+  <section id="demo-box" hidden>
+    <h3>Simulation</h3>
+    <label for="r-count">Mitspieler <output id="o-count"></output></label><input type="range" id="r-count" min="1" max="20">
+    <label for="r-signal">Empfang auf dem Feld <output id="o-signal"></output></label><input type="range" id="r-signal" min="0" max="100" step="5">
+    <button id="b-simhelp">Jemand braucht Hilfe</button>
+  </section>
+  <section class="stack">
+    <button id="m-invite">Mitspieler einladen</button>
+    <button id="m-maps">Karte und Feldplan</button>
+    <button id="m-night" aria-pressed="false">Nachtmodus</button>
+    <button id="m-pocket">Taschenmodus</button>
+    <p class="hint">Der Taschenmodus macht das Display schwarz, sendet aber weiter. Sperr das Handy nicht, sonst stoppt die Ortung. Sammelpunkt woanders setzen: lange auf die Karte drücken.</p>
+    <button id="m-leave" class="warn">Spiel verlassen</button>
+  </section></dialog>
+
+<dialog id="d-team"><div class="head"><h2>Team</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div><ul class="list"></ul></dialog>
+
+<dialog id="d-invite"><div class="head"><h2>Mitspieler einladen</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
+  <p>In der App auf „Beitreten“ tippen und scannen, oder den Code eingeben.</p><canvas id="qr"></canvas><p id="code"></p>
+  <button id="b-share" class="main">Einladungslink teilen</button><p class="hint">Wer den Code hat, sieht eure Positionen. Teile ihn nur mit dem Team und nimm für jedes Spiel einen neuen.</p></dialog>
+
+<dialog id="d-join"><div class="head"><h2>Spiel beitreten</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
+  <video id="cam" playsinline muted hidden></video><button id="b-scan">QR-Code scannen</button>
+  <form id="f-join"><label for="i-code">Teamcode oder Einladungslink</label><input id="i-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="7K2M-…"><p class="err" id="e-join" role="alert"></p><button class="main">Beitreten</button></form></dialog>
+
+<dialog id="d-maps"><div class="head"><h2>Karte und Feldplan</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
+  <section><h3>Gelände offline speichern</h3>
+    <form id="f-search" class="row"><input id="i-search" aria-label="Ort oder Feld suchen" placeholder="Ort oder Feld suchen"><button>Suchen</button></form><ul id="found" class="list"></ul>
+    <p class="hint">Gespeichert wird der Umkreis um die Kartenmitte. Am besten zu Hause im WLAN.</p>
+    <label for="r-radius">Umkreis <output id="o-radius"></output></label><input type="range" id="r-radius" min="300" max="3000" step="100" value="1000">
+    <button id="b-load" class="main">Diesen Ausschnitt speichern</button><p id="load" class="err" role="status"></p><ul id="areas" class="list"></ul></section>
+  <section><h3>Eigener Feldplan</h3>
+    <p class="hint">Foto oder Bild vom Plan wählen und an 3 Punkten auf der Karte ausrichten. Danach kannst du ihn als Datei ans Team geben.</p>
+    <input type="file" id="i-plan" accept="image/*,.feldplan" hidden><button id="b-plan">Plan auswählen</button><p id="e-plan" class="err" role="status"></p><ul id="plans" class="list"></ul></section>
+  <details><summary>Eigenes Relay (für Technikfans)</summary><form id="f-server"><label for="i-server">Adresse eines MQTT-Servers, leer = kostenlose öffentliche Relays</label><input id="i-server" autocomplete="off" placeholder="wss://…"><p class="err" id="e-server" role="status"></p><button>Speichern</button></form></details></dialog>
+
+<div id="pocket" hidden><p>Taschenmodus. Zweimal tippen zum Aufwecken.</p></div>
+<script src="vendor/mqtt.min.js" defer></script>
+<script src="vendor/jsQR.js" defer></script>
+<script src="vendor/qrcode.js" defer></script>
+<script type="module" src="js/app.js"></script>
+</body></html>

@@ -1,0 +1,1 @@
+{"name":"airsoft-mesh","private":true,"type":"module","scripts":{"start":"node test/serve.mjs","test":"node --test test/unit.test.mjs","e2e":"node test/e2e.mjs"},"devDependencies":{"@fontsource-variable/overpass":"^5.3.1","aedes":"^2.2.0","jsqr":"^1.4.0","mqtt":"^5.18.1","qrcode-generator":"^2.0.4","ws":"^8.23.4"}}

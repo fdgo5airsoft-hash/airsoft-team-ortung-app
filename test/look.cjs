@@ -1,0 +1,10 @@
+const { chromium, devices } = require('playwright');
+(async () => { const { serve } = await import('./serve.mjs'); const s = await serve(8091), b = await chromium.launch(); require('fs').mkdirSync('shots', { recursive: true });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.on('pageerror', e => console.log('ERR', e.stack)); p.on('console', m => m.type() === 'error' && console.log('CON', m.text()));
+await p.goto('http://localhost:8091/'); await p.waitForTimeout(500); await p.screenshot({ path: 'shots/1start.png' });
+await p.click('#b-demo'); await p.waitForTimeout(2500); await p.screenshot({ path: 'shots/2demo.png' });
+await p.click('#menu'); await p.waitForTimeout(400); await p.screenshot({ path: 'shots/3menu.png' }); await p.click('#b-simhelp'); await p.waitForTimeout(400); await p.click('#alert'); await p.waitForTimeout(500); await p.click('#rally'); await p.waitForTimeout(400); await p.screenshot({ path: 'shots/4help.png' });
+await p.click('#menu'); await p.click('#m-night'); await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.screenshot({ path: 'shots/5night.png' });
+await p.click('#team'); await p.waitForTimeout(400); await p.screenshot({ path: 'shots/6team.png' });
+const d = await b.newPage({ viewport: { width: 1280, height: 800 } }); d.on('pageerror', e => console.log('ERR', e.stack)); await d.goto('http://localhost:8091/'); await d.click('#b-demo'); await d.waitForTimeout(2500); await d.screenshot({ path: 'shots/7desk.png' });
+await b.close(); s.close(); })();
