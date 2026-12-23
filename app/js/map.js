@@ -225,8 +225,9 @@ export class GeoMap {
       const [x, y] = me.s; g.save(); g.translate(x, y); g.beginPath();
       if (me.heading != null) { g.rotate(me.heading * Math.PI / 180 + this.rot); g.moveTo(0, -18); g.lineTo(12, 13); g.lineTo(0, 7); g.lineTo(-12, 13); } else g.arc(0, 0, 10, 0, 7);
       g.closePath(); g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = C.halo; g.stroke(); g.fillStyle = me.status === 'help' ? C.help : C.me; g.fill();
-      if (me.status === 'hit') { g.lineWidth = 3; g.strokeStyle = C.halo; g.fillStyle = C.halo; g.stroke(); }
+      if (me.status === 'hit') { g.fillStyle = C.halo; g.fill(); g.lineWidth = 3.5; g.strokeStyle = C.ink; g.stroke(); }
       g.restore();
+      if (me.status === 'hit') { g.fillStyle = C.ink; this.text('Du bist raus', x, y + 32, C, 15, 800, 'center'); }
     }
     for (const p of nodes) if (p.status === 'help' || p === this.selected) this.edge(p, C);
     if (busy) this.need();
@@ -242,11 +243,12 @@ export class GeoMap {
       g.lineJoin = 'round'; g.strokeStyle = C.halo; g.lineWidth = 4; g.stroke(); g.fillStyle = col; g.fill(); g.restore();
     }
     g.beginPath(); g.arc(x, y, 10, 0, 7); g.strokeStyle = C.halo; g.lineWidth = 5; g.stroke();
-    if (live && p.status !== 'hit') { g.fillStyle = col; g.fill(); } else { g.fillStyle = C.halo; g.fill(); g.lineWidth = 3; g.strokeStyle = p.status === 'hit' ? C.ink : col; if (!live) g.setLineDash([4, 3.5]); g.stroke(); g.setLineDash([]); }
-    if (p.status === 'hit') { g.lineWidth = 3; g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke(); }
+    if (p.status === 'hit') { g.beginPath(); g.arc(x, y, 13, 0, 7); g.stroke(); g.fillStyle = C.ink; g.fill(); } // schwarze Scheibe mit Kreuz
+    else if (live) { g.fillStyle = col; g.fill(); } else { g.fillStyle = C.halo; g.fill(); g.lineWidth = 3; g.strokeStyle = col; if (!live) g.setLineDash([4, 3.5]); g.stroke(); g.setLineDash([]); }
+    if (p.status === 'hit') { g.lineWidth = 3.5; g.lineCap = 'round'; g.strokeStyle = C.halo; g.beginPath(); g.moveTo(x - 5, y - 5); g.lineTo(x + 5, y + 5); g.moveTo(x + 5, y - 5); g.lineTo(x - 5, y + 5); g.stroke(); }
     if (p.status === 'help') { g.fillStyle = C.halo; g.fillRect(x - 1.5, y - 5.5, 3, 6.5); g.fillRect(x - 1.5, y + 2.6, 3, 3); }
     // Name: erste freie Stelle rechts, links, unten, oben. Ist keine frei, entfällt er (die Teamliste zeigt alle).
-    const sub = !live ? fmtAge(age) : p.status === 'hit' ? 'Hit' : p.status === 'help' ? 'Hilfe' : '';
+    const sub = !live ? (p.status === 'hit' ? 'Hit, ' : '') + fmtAge(age) : p.status === 'hit' ? 'Hit' : p.status === 'help' ? 'Hilfe' : '';
     g.font = '700 14px Overpass, system-ui, sans-serif'; const w = Math.max(g.measureText(p.name).width, sub ? g.measureText(sub).width : 0) + 4, h = sub ? 32 : 17;
     const spot = [[x + 16, y - h / 2], [x - 16 - w, y - h / 2], [x - w / 2, y + 16], [x - w / 2, y - 22 - h]]
       .find(([a, b]) => boxes.every(q => a > q[2] || a + w < q[0] || b > q[3] || b + h < q[1])) || (p === this.selected || p.status === 'help' ? [x + 16, y - h / 2] : null);

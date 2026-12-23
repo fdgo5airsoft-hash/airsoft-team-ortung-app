@@ -37,7 +37,7 @@ await step('Bewegung kommt in unter 5 s an', async () => {
 await step('Wer 20 s stillsteht, bleibt live', async () => { await A.waitForTimeout(20000); await has(A, '#state', '1 von 1 live', 100); });
 await step('Hilferuf, Hit und Sammelpunkt', async () => {
   await B.click('#help'); await has(A, '#alert', 'Bo braucht Hilfe'); await A.click('#alert'); await has(A, '#c-name', 'Bo'); await A.click('#c-close');
-  await B.click('#hit'); await A.click('#team'); await has(A, '#d-team', 'Hit'); await A.keyboard.press('Escape');
+  await B.click('#hit'); await has(A, '#note', 'Bo ist raus'); await A.click('#team'); await has(A, '#d-team', 'Hit'); await A.keyboard.press('Escape');
   await A.click('#rally'); await has(B, '#note', 'Anna: Sammeln!'); await B.click('#rally'); await has(A, '#rally', 'Sammeln hier');
 });
 await step('Relay sieht nur Verschlüsseltes', () => { assert.ok(seen.length > 5); for (const p of seen) assert.ok(!/"n":"|Anna|51\.62|"p":/.test(p.toString('latin1'))); console.log('      Paketgröße', Math.max(...seen.map(p => p.length)), 'Byte'); });

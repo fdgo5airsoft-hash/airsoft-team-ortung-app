@@ -92,6 +92,7 @@ function begin(link, opts) {
   link.onPacket = k => {
     for (const [e, p] of team.ingest(k)) {
       if (e === 'help') alarm(p, `${p.name} braucht Hilfe`);
+      if (e === 'hit') say(`${p.name} ist raus (Hit)`);
       if (e === 'rally') { if (me.rally && p.rally.at > me.rally.at) me.rally = null; say(`${p.name}: Sammeln!`); if (!demo) navigator.vibrate?.(300); }
       if (!demo && e === 'join') say(`${p.name} ist dabei`);
       if (!demo && e === 'leave') say(`${p.name} hat das Spiel verlassen`);
@@ -180,7 +181,8 @@ onclick('m-night', () => night(!map.night));
 let tap = 0; onclick('m-pocket', () => { $('d-menu').close(); show('pocket', true); });
 $('pocket').addEventListener('pointerup', e => { if (e.timeStamp - tap < 450) { show('pocket', false); tap = 0; } else tap = e.timeStamp; });
 for (const [k, unit, prop] of [['count', '', 'count'], ['signal', ' %', 'signal']]) $('r-' + k).addEventListener('input', e => { $('o-' + k).textContent = e.target.value + unit; if (net instanceof SimNet) net[prop] = +e.target.value; });
-onclick('b-simhelp', () => { $('d-menu').close(); net.help?.(); });
+onclick('b-simhelp', () => { $('d-menu').close(); net.trigger?.('help'); });
+onclick('b-simhit', () => { $('d-menu').close(); net.trigger?.('hit'); });
 
 // ---------- Start, Einladen, Beitreten ----------
 function homeScreen() {

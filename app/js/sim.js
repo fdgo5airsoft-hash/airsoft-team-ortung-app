@@ -63,7 +63,7 @@ export class SimNet {
     }
   }
   emit(w) { this.onPacket?.(packet({ id: 'sim' + w.i, name: NAMES[w.i % 20], status: w.status, pos: offset(HOME, ...w.at), acc: 5, fixAt: Date.now(), heading: w.heading, rally: null })); }
-  help() { const w = this.walkers.find(w => w.status === 'ok'); if (w) { w.helpUntil = this.time + 25; w.status = 'help'; w.drop = 0; this.emit(w); } }
+  trigger(s) { const w = this.walkers.find(w => w.status === 'ok'); if (w) { w[s + 'Until'] = this.time + 25; w.status = s; w.drop = 0; this.emit(w); } }
   get online() { return true; }
   async send() { return true; }
   wake() {}
