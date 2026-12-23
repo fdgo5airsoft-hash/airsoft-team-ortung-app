@@ -1,5 +1,6 @@
 import { offset } from './geo.js';
 import { packet } from './team.js';
+import { makeRelief } from './relief.js';
 export const HOME = [51.62, 9.62];
 const NAMES = ['Falke', 'Mika', 'Dachs', 'Jule', 'Specht', 'Orkan', 'Toni', 'Biber', 'Ronja', 'Luchs', 'Keks', 'Nils', 'Uhu', 'Sam', 'Fuchs', 'Lotte', 'Bär', 'Pixel', 'Milan', 'Otter'];
 const smooth = (p, closed, n = 3) => { // Ecken abrunden (Chaikin)
@@ -14,7 +15,10 @@ const smooth = (p, closed, n = 3) => { // Ecken abrunden (Chaikin)
 const box = (x, y, w, h, r = 0) => { const c = Math.cos(r), s = Math.sin(r); return [[0, 0], [w, 0], [w, h], [0, h], [0, 0]].flatMap(([a, b]) => [x + a * c - b * s, y + a * s + b * c]); };
 export function demoArea() { // erfundenes Spielfeld im selben Format wie echte OSM-Daten
   const ring = (...p) => smooth(p, true), line = (...p) => [smooth(p, false)];
-  return { id: 'demo', lat: HOME[0], lon: HOME[1], radius: 430, layers: {
+  // Hügel im Nordosten, Senke am Bach, leichte Wellen
+  const hill = (x, y, a, b, r, h) => h * Math.exp(-((x - a) ** 2 + (y - b) ** 2) / r / r);
+  const relief = makeRelief(450, (x, y) => 20 + hill(x, y, 290, 250, 130, 34) + hill(x, y, -300, -90, 120, 26) + hill(x, y, -60, 330, 110, 20) - hill(x, y, 250, -40, 90, 10) + 2.5 * Math.sin(x / 55) * Math.cos(y / 70) + 1.2 * Math.sin((x + y) / 23));
+  return { id: 'demo', relief, lat: HOME[0], lon: HOME[1], radius: 430, layers: {
     farm: [[ring([-600, 120], [-300, 90], [-180, 260], [-220, 600], [-700, 600])]],
     grass: [[ring([120, -480], [160, -240], [330, -170], [600, -190], [600, -600], [100, -600])]],
     forest: [[ring([-600, 60], [-280, 40], [-120, 240], [-140, 600], [600, 600], [600, -120], [340, -100], [120, -170], [50, -300], [30, -600], [-600, -600]),

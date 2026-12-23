@@ -1,0 +1,11 @@
+const { chromium } = require('playwright'), assert = require('assert');
+(async () => { const { serve } = await import('./serve.mjs'); const s = await serve(8099), b = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] }); require('fs').mkdirSync('shots', { recursive: true });
+const p = await b.newPage({ viewport: { width: 390, height: 844 } }); p.on('pageerror', e => { console.log('ERR', e.stack); process.exitCode = 1; }); p.on('console', m => ['error', 'warning'].includes(m.type()) && console.log(m.text().slice(0, 300)));
+await p.goto('http://localhost:8099/'); await p.click('#b-demo'); await p.waitForTimeout(500); await p.click('#b-holo'); await p.waitForSelector('#strip', { state: 'visible' }); await p.waitForTimeout(2500); await p.screenshot({ path: 'shots/k0.png' });
+const drag = async (x, y) => { await p.mouse.move(195, 420); await p.mouse.down(); await p.mouse.move(195 + x, 420 + y, { steps: 6 }); await p.waitForTimeout(100); await p.mouse.up(); await p.waitForTimeout(500); };
+await drag(120, -55); assert.equal(await p.getAttribute('#b-spin', 'aria-pressed'), 'false'); await p.screenshot({ path: 'shots/k1.png' });
+await p.click('#north'); await p.waitForTimeout(300); await drag(0, 125); await p.screenshot({ path: 'shots/k2.png' });
+await p.click('#north'); await drag(0, -190); await p.screenshot({ path: 'shots/k3.png' });
+await p.click('#north'); await p.mouse.move(195, 420); for (let i = 0; i < 6; i++) await p.mouse.wheel(0, -100); await p.click('#hit'); await p.waitForTimeout(500); await p.screenshot({ path: 'shots/k4.png' });
+await p.click('#menu'); await p.click('#m-night'); await p.keyboard.press('Escape'); await p.waitForTimeout(700); await p.screenshot({ path: 'shots/k5.png' });
+await p.keyboard.down('Shift'); await drag(80, 60); await p.keyboard.up('Shift'); await p.screenshot({ path: 'shots/k6.png' }); await p.click('#b-holo'); assert.ok(await p.isHidden('#holo')); await p.click('#b-holo'); await p.click('#menu'); await p.click('#m-leave'); assert.ok(await p.isVisible('#start')); await b.close(); s.close(); })().catch(e => { console.log(e); process.exit(1); });

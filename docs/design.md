@@ -12,6 +12,7 @@
 - `net.js` Übertragung über MQTT/WSS, zwei öffentliche Relays parallel. `sim.js` hat dieselbe Schnittstelle; ein LoRa-Modul käme als dritte dazu.
 - `team.js` Zustand aller Spieler. Jedes Paket enthält den ganzen Zustand, verlorene Pakete schaden deshalb nicht.
 - `osm.js` Geländedaten laden und in Flächen/Linien zerlegen
+- `relief.js` Geländehöhen, `holo.js` drehbares 3D-Hologramm (WebGL2)
 - `map.js` Canvas-Karte, `store.js` Offline-Speicher, `app.js` Oberfläche
 
 **Entscheidungen**

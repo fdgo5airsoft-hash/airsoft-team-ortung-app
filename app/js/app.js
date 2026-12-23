@@ -5,10 +5,12 @@ import { CellNet } from './net.js';
 import { SimNet, HOME, demoArea } from './sim.js';
 import { GeoMap } from './map.js';
 import { loadArea, searchPlace } from './osm.js';
+import { loadRelief } from './relief.js';
+import { Holo } from './holo.js';
 import * as store from './store.js';
 const { local } = store, $ = id => document.getElementById(id), now = () => Date.now();
 const onclick = (id, f) => $(id).addEventListener('click', f), show = (id, on) => { $(id).hidden = !on; };
-const map = new GeoMap($('map'));
+const map = new GeoMap($('map')), holo = new Holo($('gl'), $('over'));
 // In einer eingebetteten Vorschau sind GPS, Kamera und Netz gesperrt: dort läuft nur die Demo
 const embedded = self !== top;
 let net, team, me, code, demo = false, lastSent = { t: 0 }, lastT = 0, wake, gps, gpsError = '', online = false, areas = [], plans = [], heardAt = 0;
@@ -68,7 +70,7 @@ function refresh() {
   $('help').lastElementChild.textContent = me.status === 'help' ? 'Hilfe beenden' : 'Brauche Hilfe';
   $('rally').lastElementChild.textContent = me.rally ? 'Sammeln beenden' : 'Sammeln hier';
   $('locate').classList.toggle('on', map.follow);
-  drawTeam(); scale(); map.need();
+  drawTeam(); scale(); map.need(); if (holo.on) { Object.assign(holo, { players: L, rally: r, selected, me }); $('locate').classList.toggle('on', holo.follow); holo.need(); }
 }
 function scale() {
   const m = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 1e4, 5e4, 2e5, 1e6].find(v => v * map.pxPerM > 48) || 2e6;
@@ -117,6 +119,7 @@ function push(force) {
   const k = packet(me); k.t = lastT = Math.max(lastT + 1, k.t); net.send(k).catch(() => {});
 }
 function leave(home = true) {
+  closeHolo();
   if (net) { if (!demo && me) net.send({ i: me.id, t: Math.max(lastT + 1, now()), bye: 1 }).catch(() => {}); const n = net; setTimeout(() => n.stop(), n instanceof SimNet ? 0 : 400); n.onPacket = n.onStatus = n.onSelf = null; }
   if (gps != null) navigator.geolocation.clearWatch(gps);
   net = team = me = gps = poll = null; map.me = null; map.players = []; map.rally = null; selected = map.selected = null; show('alert', false);
@@ -126,7 +129,7 @@ function leave(home = true) {
 }
 setInterval(() => { if (!team) return; team.sweep(); poll?.(); push(); refresh(); }, 1000);
 
-function moved() { if (map.follow && me?.pos) { map.goto(me.pos); } if (map.headingUp && me?.heading != null) map.rot = -me.heading * Math.PI / 180; map.need(); }
+function moved() { if (map.follow && me?.pos) { map.goto(me.pos); } if (map.headingUp && me?.heading != null) map.rot = -me.heading * Math.PI / 180; if (map.headingUp && me?.heading != null && holo.on) holo.yaw = me.heading * Math.PI / 180; map.need(); holo.need(); }
 let poll = null, asked = 0;
 function startGps() {
   if (!navigator.geolocation) { gpsError = 'Dieses Gerät hat kein GPS.'; return; }
@@ -171,18 +174,45 @@ onclick('rally', () => { if (me.rally) setRally(null); else if (me.pos) setRally
 map.onHold = pos => { if (team && !me.watch && !picking) { setRally(pos); say('Sammelpunkt gesetzt'); } };
 map.onTap = p => { if (team && !picking) select(p); };
 map.onMove = () => { scale(); $('locate').classList.toggle('on', map.follow); };
-onclick('locate', () => { if (!me.pos) return say(gpsError || 'Noch keine Position.'); map.follow = true; map.goto(me.pos, Math.max(map.z, 16)); refresh(); });
-onclick('north', () => { map.headingUp = !map.headingUp; $('north').ariaPressed = String(map.headingUp); if (map.headingUp) { map.follow = true; if (me.heading == null) say('Kein Kompass gefunden. Die Karte dreht sich, sobald du läufst.'); } else map.rot = 0; moved(); refresh(); });
+onclick('locate', () => { if (!me.pos) return say(gpsError || 'Noch keine Position.'); map.follow = holo.follow = true; map.goto(me.pos, Math.max(map.z, 16)); refresh(); });
+onclick('north', () => { if (holo.on && !map.headingUp && Math.abs(Math.sin(holo.yaw)) + Math.abs(holo.pitch - 1) > .05) { holo.spin = false; holo.straight(); holo.onTurn(); return; } map.headingUp = !map.headingUp; $('north').ariaPressed = String(map.headingUp); if (map.headingUp) { map.follow = true; if (me.heading == null) say('Kein Kompass gefunden. Die Karte dreht sich, sobald du läufst.'); } else map.rot = 0; moved(); refresh(); });
 onclick('team', () => { $('d-team').showModal(); drawTeam(); }); onclick('menu', () => $('d-menu').showModal()); onclick('c-close', () => select(null));
 for (const d of document.querySelectorAll('dialog')) { d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }); }
 onclick('m-leave', () => { $('d-menu').close(); leave(); });
-function night(on) { map.night = on; document.documentElement.classList.toggle('night', on); $('m-night').ariaPressed = String(on); $('m-night').textContent = on ? 'Nachtmodus ist an' : 'Nachtmodus'; document.querySelector('[name=theme-color]').content = on ? '#080202' : '#f4ecd6'; local.set('night', on); map.need(); }
+function night(on) { map.night = on; holo.setNight(on); document.documentElement.classList.toggle('night', on); $('m-night').ariaPressed = String(on); $('m-night').textContent = on ? 'Nachtmodus ist an' : 'Nachtmodus'; document.querySelector('[name=theme-color]').content = on ? '#080202' : '#f4ecd6'; local.set('night', on); map.need(); }
 onclick('m-night', () => night(!map.night));
 let tap = 0; onclick('m-pocket', () => { $('d-menu').close(); show('pocket', true); });
 $('pocket').addEventListener('pointerup', e => { if (e.timeStamp - tap < 450) { show('pocket', false); tap = 0; } else tap = e.timeStamp; });
 for (const [k, unit, prop] of [['count', '', 'count'], ['signal', ' %', 'signal']]) $('r-' + k).addEventListener('input', e => { $('o-' + k).textContent = e.target.value + unit; if (net instanceof SimNet) net[prop] = +e.target.value; });
 onclick('b-simhelp', () => { $('d-menu').close(); net.trigger?.('help'); });
 onclick('b-simhit', () => { $('d-menu').close(); net.trigger?.('hit'); });
+
+// ---------- Hologramm ----------
+let opening = false;
+async function openHolo() {
+  if (opening || !team) return;
+  opening = true;
+  const game = team, c = demo ? HOME : me.pos || map.center;
+  // Gespeichertes Gelände, in dem man steht. Sonst nur Höhen rund um den Standort
+  let a = map.areas.filter(a => distance([a.lat, a.lon], c) < a.radius).sort((p, q) => p.radius - q.radius)[0];
+  if (!a) { const [lat, lon] = c; a = { lat, lon, radius: 800, layers: {}, paths: {} }; say('Tipp: Speichere das Gelände unter „Karte und Feldplan“, dann siehst du auch Wege, Häuser und Wald.'); }
+  if (!a.relief && navigator.onLine) {
+    say('Lade Geländehöhen…');
+    try { a.relief = await loadRelief(a.lat, a.lon, a.radius, AbortSignal.timeout(12000)); const s = areas.find(x => x.id && x.id === a.id); if (s) { s.relief = a.relief; await saveAreas(); } say(''); } catch { say('Höhendaten gerade nicht erreichbar, das Gelände bleibt flach.'); }
+  } else if (!a.relief) say('Ohne Netz keine Höhendaten, das Gelände bleibt flach.');
+  opening = false; if (team !== game || picking) return;
+  show('holo', true); $('north').ariaLabel = 'Hologramm gerade stellen'; let ok = false;
+  const [fx, fy] = (holo.area = a, me.pos ? holo.local(me.pos) : [0, 0]), inside = Math.hypot(fx, fy) < a.radius;
+  Object.assign(holo, { fx: inside && !demo ? fx : 0, fy: inside && !demo ? fy : 0, follow: inside && !demo, yaw: -.5, pitch: 1, spin: demo && !matchMedia('(prefers-reduced-motion: reduce)').matches });
+  try { ok = holo.open(a, demo ? 270 : Math.min(a.radius, 400)); } catch (e) { console.error(e); }
+  if (!ok) { holo.on = false; show('holo', false); say('Dieses Gerät kann kein 3D anzeigen.'); return; }
+  map.off = true; document.body.classList.add('holo'); show('strip', true); $('b-holo').ariaPressed = 'true'; holo.onTurn(); refresh();
+}
+function closeHolo() { if (!holo.on) return; holo.close(); map.off = false; document.body.classList.remove('holo'); show('holo', false); show('strip', false); $('b-holo').ariaPressed = 'false'; $('north').ariaLabel = 'Karte in Blickrichtung drehen'; map.need(); if (team) refresh(); }
+onclick('b-holo', () => holo.on ? closeHolo() : openHolo()); onclick('m-holo', () => { $('d-menu').close(); if (!holo.on) openHolo(); });
+holo.onTap = p => select(p); holo.onTurn = () => { $('b-spin').ariaPressed = String(holo.spin); $('locate').classList.toggle('on', holo.follow); };
+onclick('b-spin', () => { holo.spin = !holo.spin; holo.onTurn(); holo.need(); });
+const exag = () => { holo.ex = +$('r-ex').value; $('o-ex').textContent = '×' + String(holo.ex).replace('.', ','); holo.need(); }; $('r-ex').addEventListener('input', exag); exag();
 
 // ---------- Start, Einladen, Beitreten ----------
 function homeScreen() {
@@ -239,7 +269,7 @@ onclick('b-scan', async () => {
 
 // ---------- Karten und Feldpläne ----------
 let prep = false; // Karte wird ohne laufendes Spiel vorbereitet
-function openMaps() { $('i-server').value = local.get('server') || ''; $('load').textContent = $('e-plan').textContent = ''; $('found').replaceChildren(); if (!team && !prep) enterPrep(); listMaps(); $('d-maps').showModal(); }
+function openMaps() { closeHolo(); $('i-server').value = local.get('server') || ''; $('load').textContent = $('e-plan').textContent = ''; $('found').replaceChildren(); if (!team && !prep) enterPrep(); listMaps(); $('d-maps').showModal(); }
 function enterPrep() { prep = true; map.areas = []; areas.forEach(a => map.addArea(a)); map.plans = plans; map.tilesOn = true; map.cy = .42; map.rot = 0; const a = areas[0]; a ? map.goto([a.lat, a.lon], 15) : map.goto([51.2, 10.4], 5.6); show('osm', true); show('start', false); }
 function endPrep() { if (prep) { prep = false; homeScreen(); } }
 const MB = '#b-maps,#m-maps'; document.querySelectorAll(MB).forEach(b => b.addEventListener('click', () => { $('d-menu').close(); openMaps(); }));
@@ -275,7 +305,8 @@ onclick('b-load', async () => {
   const [lat, lon] = map.center, r = +$('r-radius').value; loading = new AbortController(); $('b-load').disabled = true; $('load').textContent = 'Lade Gelände von OpenStreetMap…';
   try {
     const a = await loadArea(lat, lon, r, n => { $('load').textContent = `Lade Gelände… ${(n / 1e6).toFixed(1).replace('.', ',')} MB`; }, loading.signal);
-    a.name = place || 'Gelände'; areas.unshift(a); map.addArea(a); await saveAreas(); navigator.storage?.persist?.(); $('load').textContent = 'Gespeichert. Die Karte geht jetzt auch ohne Netz.'; listMaps();
+    a.name = place || 'Gelände'; $('load').textContent = 'Lade Geländehöhen…'; a.relief = await loadRelief(lat, lon, r, loading.signal).catch(e => { if (e.name === 'AbortError') throw e; }); // ohne Höhen bleibt das Hologramm flach, die Karte geht trotzdem
+    areas.unshift(a); map.addArea(a); await saveAreas(); navigator.storage?.persist?.(); $('load').textContent = 'Gespeichert. Die Karte geht jetzt auch ohne Netz.'; listMaps();
   } catch (e) { if (e.name !== 'AbortError') $('load').textContent = e.message === 'leer' ? 'Hier gibt es keine Kartendaten.' : e.name === 'QuotaExceededError' ? 'Der Speicher ist voll. Lösch eine alte Karte.' : 'Hat nicht geklappt, der Kartenserver ist gerade überlastet oder nicht erreichbar. Versuch es gleich noch mal.'; }
   $('b-load').disabled = false;
 });

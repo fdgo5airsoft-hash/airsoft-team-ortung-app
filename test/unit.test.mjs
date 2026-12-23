@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import * as g from '../app/js/geo.js';
 import * as c from '../app/js/crypto.js';
 import { parseOsm } from '../app/js/osm.js';
+import { makeRelief, heightAt } from '../app/js/relief.js';
 import { Team, packet, LIVE } from '../app/js/team.js';
 
 test('Projektion ist umkehrbar', () => {
@@ -69,6 +70,11 @@ test('Teamcode: Tippvarianten und Einladung', () => {
   assert.equal(c.cleanCode('ABC'), null); assert.equal(c.readInvite('https://x.de/'), null);
   const k = c.newCode(), s = 'wss://u:p@host:8884/mqtt';
   assert.deepEqual(c.readInvite(c.makeInvite('https://x.de/', k, s)), { code: k, server: s });
+});
+test('Relief: Höhe zwischen Rasterpunkten und am Rand', () => {
+  const r = makeRelief(100, (x, y) => 50 + x * .1 + y * .2, 21);
+  assert.ok(Math.abs(r.span - 60) < 1e-3); assert.ok(Math.abs(heightAt(r, 13, -7) - (30 + 1.3 - 1.4)) < 1e-3);
+  assert.ok(Math.abs(heightAt(r, 999, 999) - 60) < .1); assert.equal(heightAt(null, 1, 1), 0);
 });
 const me = { id: 'b', name: 'Bo', status: 'ok', pos: [51, 10], acc: 5, fixAt: Date.now(), heading: 90, rally: null };
 test('Team: Duplikate, Alter, Status, Müll', () => {

@@ -31,7 +31,7 @@ export class GeoMap {
     this.w = this.cv.clientWidth; this.h = this.cv.clientHeight;
     this.cv.width = this.w * this.dpr; this.cv.height = this.h * this.dpr; this.need();
   }
-  need() { if (!this.raf) this.raf = requestAnimationFrame(t => { this.raf = 0; this.draw(t); }); }
+  need() { if (!this.raf && !this.off) this.raf = requestAnimationFrame(t => { this.raf = 0; this.draw(t); }); }
   // Matrix: normierte Weltkoordinaten -> Bildschirm
   get M() {
     const s = 256 * 2 ** this.z, c = Math.cos(this.rot) * s, n = Math.sin(this.rot) * s;
