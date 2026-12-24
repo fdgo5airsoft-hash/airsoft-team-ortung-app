@@ -3,7 +3,8 @@ import { toNorm, metersPerNorm, meshLinks, fmtAge, fmtDist, distance } from './g
 import { heightAt } from './relief.js';
 import { LIVE } from './team.js';
 import { paintZone, badge } from './zones.js';
-const DAY = { bg: ['#0c3a40', '#031013'], line: [.45, 1, .9], fill: [.03, .17, .19], soft: [.2, .75, .68], build: [.75, 1, .95], water: [.25, .65, 1], text: '#eafffb', halo: '#03181b', mesh: '#ff5fd2', help: '#ff7a45', me: '#ffffff', rim: '#7dfbe6',
+import { glyph, tag, TYPE } from './marks.js';
+const DAY = { bg: ['#0c3a40', '#031013'], line: [.45, 1, .9], fill: [.03, .17, .19], soft: [.2, .75, .68], build: [.75, 1, .95], water: [.25, .65, 1], text: '#eafffb', halo: '#03181b', mesh: '#ffd23d', help: '#ff7a45', me: '#ffffff', rim: '#7dfbe6',
   tint: { forest: '#0d5a4a', scrub: '#12584f', grass: '#2a6a50', farm: '#1f5c50', water: '#0b4f86', sand: '#4a6350', settle: '#1f4f55', pitch: '#46654c' } };
 const NIGHT = { bg: ['#1a0504', '#050101'], line: [.85, .2, .13], fill: [.07, .012, .01], soft: [.5, .11, .07], build: [.9, .28, .2], water: [.6, .1, .07], text: '#ff6a55', halo: '#080202', mesh: '#e8301f', help: '#ff8a70', me: '#ff9a86', rim: '#a8281b',
   tint: { forest: '#220605', scrub: '#280807', grass: '#320b09', farm: '#2c0908', water: '#100202', sand: '#320b09', settle: '#280807', pitch: '#320b09' } };
@@ -178,7 +179,7 @@ export class Holo {
     }
     gl.bindVertexArray(null); if (this.overlay(K, C, dt)) busy = true; if (busy) this.need();
   }
-  text(s, x, y, C, size, weight, align = 'left') { const g = this.g2; g.font = `${weight} ${size}px Overpass, system-ui, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = C.halo; g.strokeText(s, x, y + 1); g.fillText(s, x, y + 1); }
+  text(s, x, y, C, size, weight, align = 'left') { const g = this.g2; g.font = `${weight} ${size}px Mono, ui-monospace, monospace`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = C.halo; g.strokeText(s, x, y + 1); g.fillText(s, x, y + 1); }
   overlay(K, C, dt) { // Spieler liegen immer obenauf, damit niemand hinter einem Hügel verschwindet
     const g = this.g2, now = Date.now(), R = this.R, S = (x, y, z) => this.screen(K, x, y, z); let busy = false; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, this.w, this.h);
     const ring = (r, z, a, w) => { g.beginPath(); for (let i = 0; i <= 96; i++) { const q = i / 96 * TAU, x = this.fx + Math.cos(q) * R * r, y = this.fy + Math.sin(q) * R * r, s = S(x, y, z == null ? K.f[2] - R * .16 : z); i ? g.lineTo(s[0], s[1]) : g.moveTo(s[0], s[1]); } g.globalAlpha = a; g.lineWidth = w; g.strokeStyle = C.rim; g.stroke(); g.globalAlpha = 1; };
@@ -189,6 +190,9 @@ export class Holo {
       const [x, y] = this.local(z.pos), r = this.zones.cfg.rad; if (Math.hypot(x - this.fx, y - this.fy) > R * .97) continue;
       const c = new Path2D(); let far = 0; const s = S(x, y, this.ground(x, y) * this.ex); for (let i = 0; i < 40; i++) { const a = x + Math.cos(i / 40 * TAU) * r, b = y + Math.sin(i / 40 * TAU) * r, q = S(a, b, this.ground(a, b) * this.ex); far = Math.max(far, Math.hypot(q[0] - s[0], q[1] - s[1])); c.lineTo(q[0], q[1]); } c.closePath();
       const look = this.night ? 'night' : 'dark', t = S(x, y, this.ground(x, y) * this.ex + R * .2); paintZone(g, c, s[0], s[1], far, z, this.side, look, this.zones.split.has(z.id)); g.strokeStyle = C.text; g.globalAlpha = .5; g.lineWidth = 2; g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(t[0], t[1]); g.stroke(); g.globalAlpha = 1; badge(g, t[0], t[1], z, this.side, look, 12);
+    }
+    for (const i of this.board?.list('m') || []) { // Marker stehen auf kurzen Stäben im Gelände
+      if (this.hidden?.has(i.id)) continue; const [x, y] = this.local(i.d.p); if (Math.hypot(x - this.fx, y - this.fy) > R * .97) continue; const z = this.ground(x, y) * this.ex, s = S(x, y, z), t = S(x, y, z + R * .07); g.strokeStyle = C.text; g.lineWidth = 1.5; g.globalAlpha = .7; g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(t[0], t[1]); g.stroke(); g.globalAlpha = 1; glyph(g, t[0], t[1], 9, i.d.s, i.d.c, this.night); tag(g, i.d.n || TYPE[i.d.s], t[0], t[1] + 13, { night: this.night, size: 9 });
     }
     const up = R * .13, place = o => {
       const [x, y] = this.local(o.pos); let h = o.holo; if (!h || calm.matches || Math.hypot(h[0] - x, h[1] - y) > 150) h = [x, y]; else { const k = 1 - Math.exp(-dt / 350); h = [h[0] + (x - h[0]) * k, h[1] + (y - h[1]) * k]; if (Math.hypot(h[0] - x, h[1] - y) > .3) busy = true; } o.holo = h;
@@ -210,7 +214,7 @@ export class Holo {
       if (sos) { g.fillStyle = C.halo; g.fillRect(h.x - 1.5, h.y - 5.5, 3, 6.5); g.fillRect(h.x - 1.5, h.y + 2.6, 3, 3); }
       if (p === this.selected) { g.strokeStyle = C.text; g.lineWidth = 2.5; g.beginPath(); g.arc(h.x, h.y, 17, 0, 7); g.stroke(); }
       const sub = [hit && 'Hit', sos && 'Hilfe', !fresh && fmtAge(age), h.out && this.me?.pos && fmtDist(distance(this.me.pos, p.pos))].filter(Boolean).join(', ');
-      g.font = '700 14px Overpass, system-ui, sans-serif'; const w = Math.max(g.measureText(p.name).width, sub ? g.measureText(sub).width : 0) + 4, hh = sub ? 32 : 17;
+      g.font = '700 14px Mono, ui-monospace, monospace'; const w = Math.max(g.measureText(p.name).width, sub ? g.measureText(sub).width : 0) + 4, hh = sub ? 32 : 17;
       const spot = [[h.x + 14, h.y - hh / 2], [h.x - 14 - w, h.y - hh / 2], [h.x - w / 2, h.y - 15 - hh]].find(([a, b]) => a > 2 && a + w < this.w - 2 && boxes.every(q => a > q[2] || a + w < q[0] || b > q[3] || b + hh < q[1])) || (p === this.selected || sos ? [h.x + 14, h.y - hh / 2] : null);
       if (spot) { boxes.push([spot[0], spot[1], spot[0] + w, spot[1] + hh]); g.fillStyle = C.text; this.text(p.name, spot[0], spot[1] + 8, C, 14, 700); if (sub) this.text(sub, spot[0], spot[1] + 24, C, 13, 600); } g.globalAlpha = 1;
     }

@@ -69,5 +69,5 @@ export function paintZone(g, path, x, y, r, z, side, look, split) {
 export function badge(g, x, y, z, side, look, s = 13) { // Quadrat mit Buchstabe, Spieler sind rund
   const L = LOOK[look], foe = z.o >= 0 && z.o !== side, col = z.o < 0 ? L.free : L.side[z.o], solid = z.o >= 0 && !(look === 'night' && foe); g.save(); g.setLineDash([]); g.lineJoin = 'round';
   g.beginPath(); g.rect(x - s, y - s, s * 2, s * 2); g.strokeStyle = L.bg; g.lineWidth = 6; g.stroke(); g.fillStyle = solid ? col : L.bg; g.fill(); g.strokeStyle = col; g.lineWidth = 2.5; g.stroke();
-  g.fillStyle = solid ? L.ink[z.o] : col; g.font = `850 ${s * 1.45}px Overpass, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(z.n, x, y + s * .14); g.restore();
+  g.fillStyle = solid ? L.ink[z.o] : col; g.font = `850 ${s * 1.45}px Mono, ui-monospace, monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(z.n, x, y + s * .14); g.restore();
 }

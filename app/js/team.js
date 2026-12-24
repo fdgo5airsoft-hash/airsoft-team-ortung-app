@@ -5,7 +5,7 @@ export const packet = me => ({
   p: me.pos ? [+me.pos[0].toFixed(6), +me.pos[1].toFixed(6), Math.round(me.acc)] : null,
   a: me.pos ? Math.max(0, Date.now() - me.fixAt) : 0,
   h: me.heading == null ? null : Math.round(me.heading),
-  g: me.side || 0, z: me.zone || null,
+  g: me.side || 0, z: me.zone || null, b: me.bat ?? null,
   r: me.rally ? [+me.rally.pos[0].toFixed(6), +me.rally.pos[1].toFixed(6), me.rally.at] : null,
 });
 const point = p => Array.isArray(p) && num(p[0], -85, 85) && num(p[1], -180, 180);
@@ -32,7 +32,7 @@ export class Team {
       pl.pos = [k.p[0], k.p[1]]; pl.acc = num(k.p[2], 0, 1e5) ? k.p[2] : 0;
       pl.fixAt = now - (num(k.a, 0, 864e5) ? k.a : 0);
     }
-    pl.heading = num(k.h, 0, 360) ? k.h : null;
+    pl.heading = num(k.h, 0, 360) ? k.h : null; pl.bat = num(k.b, 0, 100) ? Math.round(k.b) : null;
     const s = ['ok', 'hit', 'help'].includes(k.s) ? k.s : 'ok';
     if (s !== pl.status) { pl.status = s; ev.push([s, pl]); }
     const r = point(k.r) && num(k.r[2], 1, 1e14) ? { pos: [k.r[0], k.r[1]], at: k.r[2], by: pl.name } : null;

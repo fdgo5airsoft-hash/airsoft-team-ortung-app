@@ -1,2 +1,2 @@
-{"name":"Airsoft-Mesh","short_name":"Mesh","lang":"de","start_url":"./","scope":"./","display":"standalone","background_color":"#f4ecd6","theme_color":"#f4ecd6",
+{"name":"Airsoft-Mesh","short_name":"Mesh","lang":"de","start_url":"./","scope":"./","display":"standalone","background_color":"#141514","theme_color":"#141514",
 "icons":[{"src":"icons/192.png","sizes":"192x192","type":"image/png"},{"src":"icons/512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

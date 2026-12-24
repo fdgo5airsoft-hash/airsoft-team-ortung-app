@@ -1,3 +1,7 @@
+import { Board, Sync, unpack } from '../app/js/board.js';
+import { mgrs, parseGrid } from '../app/js/grid.js';
+import { stateAt, photoUrl } from '../app/js/imagery.js';
+import { areaSize, blocked } from '../app/js/marks.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -125,6 +129,31 @@ test('Ziele: alle Handys enden beim selben Stand, egal in welcher Reihenfolge', 
     assert.ok(!P[0].merge(P[1].msg('')).behind);
   }
   const Z = new Zones(); for (const bad of [null, {}, { c: [], z: [] }, { c: [0, 1, 25, 30, 0], z: [null, ['x'], ['a b', 'A', 51, 10, 0, 0, 1, 0, 0, 0, 0, '']] }]) Z.merge(bad); assert.equal(Z.items.size, 0);
+});
+test('Koordinaten: MGRS stimmt mit bekannten Punkten überein und lässt sich zurückrechnen', () => {
+  assert.equal(mgrs([48.8583, 2.2945]).slice(0, 6), '31U DQ'); assert.equal(mgrs([-33.8568, 151.2153]).slice(0, 6), '56H LH'); assert.equal(mgrs([38.8895, -77.0353]).slice(0, 6), '18S UJ');
+  for (let i = 0; i < 2000; i++) { const p = [Math.random() * 160 - 79, Math.random() * 359 - 179.5]; assert.ok(g.distance(p, parseGrid(mgrs(p))) < 1.6, mgrs(p)); }
+  assert.deepEqual(parseGrid('51,5437 9,7212'), [51.5437, 9.7212]); for (const x of ['Göttingen', '32U', '99Z AB 12', '32U NC 123', '']) assert.equal(parseGrid(x), null);
+});
+test('Luftbild: jedes Bundesland an der richtigen Stelle', () => {
+  for (const [id, p] of Object.entries({ ni: [51.53, 9.93], by: [48.14, 11.58], nw: [50.94, 6.96], he: [51.31, 9.48], bw: [48.78, 9.18], sn: [51.05, 13.74], st: [52.12, 11.63], th: [50.98, 11.03], bb: [52.52, 13.4], mv: [54.09, 12.1], rp: [49.99, 8.25], sl: [49.23, 7], hh: [53.55, 10] })) assert.equal(stateAt(p)?.id, id);
+  assert.equal(stateAt([48.2, 16.37]), null); assert.match(photoUrl(stateAt([51.53, 9.93]), 17, 69000, 43000), /BBOX=[\d.]+,[\d.]+,[\d.]+,[\d.]+&/);
+});
+test('Tafel: mit Paketverlust enden alle beim selben Stand', () => {
+  let t = 1e12; const N = ['a', 'b', 'c'].map(id => { const board = new Board(0), box = []; return { id, board, box, sync: new Sync(board, id, async k => { for (const o of N) if (o.id !== id && Math.random() < .6) o.box.push(JSON.parse(JSON.stringify(k))); return true; }) }; });
+  for (let i = 0; i < 260; i++) {
+    t += 500; const n = N[Math.random() * 3 | 0], me = { id: n.id, name: n.id }, L = n.board.list('m', 'c'), x = L[Math.random() * L.length | 0], a = Math.random();
+    if (i < 120) { if (a < .4) n.board.add('m', { p: [51, 10], s: 'foe', c: 0, n: 'x' }, me, undefined, t); else if (a < .7) n.board.add('c', { s: 'Hallo' }, me, undefined, t); else if (a < .85 && x?.y === 'm') n.board.edit(x, { n: 'y' + i }); else if (x) n.board.remove(x); n.sync.flush(); }
+    for (const o of N) { for (const k of o.box.splice(0)) { assert.ok(JSON.stringify(k).length < 5000); o.sync.on(k, t); } o.sync.tick(t); }
+  }
+  for (let i = 0; i < 900; i++) { t += 500; for (const o of N) { for (const k of o.box.splice(0)) o.sync.on(k, t); o.sync.tick(t); } }
+  const S = N.map(n => JSON.stringify(n.board.sums())); assert.ok(N[0].board.items.size > 40); assert.equal(S[0], S[1]); assert.equal(S[1], S[2]);
+});
+test('Tafel: Müll wird verworfen, Obergrenze hält', () => {
+  const B = new Board(0), ok = ['x1', 'm', 1, 'a', 'A', 5, 0, { p: [51, 10], s: 'foe', c: 0, n: '' }]; assert.ok(unpack(ok));
+  for (const bad of [null, [], ['x', 'q', 1, 'a', 'A', 5, 0, {}], ['x', 'constructor', 1, 'a', 'A', 5, 0, {}], ['<b>', ...ok.slice(1)], ['x', 'm', 1, 'a', 'A', 5, 0, { p: [999, 1], s: 'foe', c: 0, n: '' }], ['x', 'c', 1, 'a', 'A', 5, 0, { s: 'x'.repeat(401) }], ['x', 'l', 1, 'a', 'A', 5, 0, { q: [[51, 10]], c: 0, n: '', t: 'line' }]]) assert.equal(unpack(bad), null);
+  B.merge('x'); B.compare({}); assert.deepEqual(B.differs('x'), []); for (let i = 0; i < 260; i++) B.add('c', { s: 'n' + i }, { id: 'a', name: 'A' }, undefined, i + 1); assert.equal(B.list('c').length, 200); assert.equal(B.list('c')[0].d.s, 'n60');
+  assert.equal(blocked([0, 0, 9, 0]), 2 / 3); assert.equal(blocked([0, 1, 0]), null); assert.ok(Math.abs(areaSize([[51, 10], g.offset([51, 10], 100, 0), g.offset([51, 10], 100, 50), g.offset([51, 10], 0, 50)]) - 5000) < 20);
 });
 test('Service Worker speichert jede App-Datei', () => {
   const sw = readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8');

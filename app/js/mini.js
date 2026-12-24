@@ -2,7 +2,8 @@
 import { toNorm, metersPerNorm, meshLinks, distance, fmtDist, ringFor } from './geo.js';
 import { LIVE } from './team.js';
 import { paintZone, badge } from './zones.js';
-const DAY = { bg: '#050706', dial: '#0d1210', ring: '#7d8a83', cone: '#ffffff', ink: '#f4f7f5', dim: '#a9b5af', mesh: '#ff5fd2', help: '#ff7a45', aim: '#ffffff', north: '#ff4d3d',
+import { glyph } from './marks.js';
+const DAY = { bg: '#050706', dial: '#0d1210', ring: '#7d8a83', cone: '#ffffff', ink: '#f4f7f5', dim: '#a9b5af', mesh: '#3df5d6', help: '#ff8a1f', aim: '#ffffff', north: '#ff4d3d',
   fill: { forest: '#13211a', grass: '#18251a', farm: '#171c14', sand: '#211f17', water: '#0f2836', settle: '#191b1a', pitch: '#1c2a20' }, line: '#3c4a43', build: '#56655e' };
 const NIGHT = { bg: '#040000', dial: '#0c0302', ring: '#7a2018', cone: '#ff5a45', ink: '#ff6a55', dim: '#c53b2c', mesh: '#d42c1c', help: '#ff8a70', aim: '#ffb3a6', north: '#ff6a55',
   fill: { forest: '#160504', grass: '#1a0706', farm: '#180605', sand: '#1d0807', water: '#060000', settle: '#180605', pitch: '#1d0807' }, line: '#421009', build: '#5c170e' };
@@ -23,13 +24,13 @@ export class Mini {
   need() { if (this.on && !this.raf) this.raf = requestAnimationFrame(t => { this.raf = 0; this.draw(t); }); }
   size() { // größter Kreis zwischen Kopfzeile und Tasten, im Querformat links neben den Tasten
     this.dpr = Math.min(devicePixelRatio || 1, 3); this.w = this.cv.clientWidth; this.h = this.cv.clientHeight; this.cv.width = this.w * this.dpr; this.cv.height = this.h * this.dpr;
-    const f = this.footer.getBoundingClientRect(), top = this.header.getBoundingClientRect().bottom + 10, flat = this.h <= 480, left = this.w >= 900 ? 320 : 0;
-    const bottom = flat ? this.h - 10 : f.top - 10, right = flat ? f.left - 8 : this.w;
-    this.cx = flat ? (left + right) / 2 : this.w >= 900 ? f.left + f.width / 2 : this.w / 2; this.cy = (top + bottom) / 2;
+    const f = this.footer.getBoundingClientRect(), top = this.header.getBoundingClientRect().bottom + 10, flat = innerHeight <= 480, left = 0, cv = this.cv.getBoundingClientRect();
+    const bottom = flat ? this.h - 10 : f.top - 10, right = flat ? f.left - 8 : cv.width;
+    this.cx = (left + right) / 2; this.cy = (top + bottom) / 2;
     this.r = Math.max(60, Math.min((bottom - top) / 2, this.cx - left - 8, right - this.cx - 8, 330));
   }
   text(s, x, y, size, weight, color, align = 'center') {
-    const g = this.g; g.font = `${weight} ${size}px Overpass, system-ui, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = this.C.bg; g.strokeText(s, x, y + 1); g.fillStyle = color; g.fillText(s, x, y + 1);
+    const g = this.g; g.font = `${weight} ${size}px Mono, ui-monospace, monospace`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = this.C.bg; g.strokeText(s, x, y + 1); g.fillStyle = color; g.fillText(s, x, y + 1);
   }
   draw(t) {
     const g = this.g, C = this.C = this.night ? NIGHT : DAY, dt = Math.min(100, t - (this.lt || t)); this.lt = t; let busy = false;
@@ -60,7 +61,7 @@ export class Mini {
     g.restore();
     g.strokeStyle = C.ring; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, inner, 0, TAU); g.stroke(); g.globalAlpha = .45; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, inner / 2, 0, TAU); g.stroke(); g.globalAlpha = 1;
     const boxes = [], label = (str, x, y, size, col, must) => {
-      g.font = `700 ${size}px Overpass, system-ui, sans-serif`; const w = g.measureText(str).width + 6, B = [x - w / 2, y - size * .6, x + w / 2, y + size * .6];
+      g.font = `700 ${size}px Mono, ui-monospace, monospace`; const w = g.measureText(str).width + 6, B = [x - w / 2, y - size * .6, x + w / 2, y + size * .6];
       const free = B[0] > 2 && B[2] < this.w - 2 && boxes.every(q => B[0] > q[2] || B[2] < q[0] || B[1] > q[3] || B[3] < q[1]); if (!free && !must) return false; boxes.push(B); this.text(str, x, y, size, 700, col); return true;
     };
     for (let i = 0; i < 72; i++) { // Kompassring dreht sich mit
@@ -79,6 +80,9 @@ export class Mini {
       if (d - rr < r) { const p = new Path2D(); p.arc(cx + x, cy + y, rr, 0, TAU); g.save(); g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.clip(); paintZone(g, p, cx + x, cy + y, rr, z, this.side, look, this.zones.split.has(z.id)); g.restore(); }
       if (d > inner - 6) { bx = cx + x / d * (r - 15); by = cy + y / d * (r - 15); } else if (rr > 30) by -= rr; badge(g, bx, by, z, this.side, look, 10); boxes.push([bx - 12, by - 12, bx + 12, by + 12]);
       if (d > inner - 6 && !this.selected) label(fmtDist(d / px), cx + x / d * (r - 44), cy + y / d * (r - 44), 13, C.dim);
+    }
+    for (const i of this.board?.list('m') || []) { // Marker, außerhalb am Rand
+      if (this.hidden?.has(i.id)) continue; const [x, y] = put(toNorm(...i.d.p)), d = Math.hypot(x, y), e = Math.min(1, (r - 15) / (d || 1)); if (e < 1 && i.d.s !== 'foe' && i.d.s !== 'med') continue; glyph(g, cx + x * e, cy + y * e, e < 1 ? 7 : 9, i.d.s, i.d.c, this.night); boxes.push([cx + x * e - 10, cy + y * e - 10, cx + x * e + 10, cy + y * e + 10]);
     }
     boxes.push([cx - 15, cy - 15, cx + 15, cy + 15]);
     // Reichweite am Ring: dort, wo gerade niemand steht

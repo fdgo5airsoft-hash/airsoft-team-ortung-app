@@ -3,90 +3,98 @@
 <head>
 <meta charset="utf-8">
 <title>Airsoft-Mesh</title>
-<meta name="claude:search" content="Handy-App für Airsoft-Teams: Karte mit den Positionen aller Mitspieler, verbunden durch Mesh-Linien. Läuft hier als Demo mit simulierten Spielern, Reglern für Teamgröße und Empfang, Nachtmodus und Statustasten für Hit, Hilfe und Sammeln. Ähnlich wie ein Live-Standort-Tracker oder Blue-Force-Tracker.">
+<meta name="claude:search" content="Taktische Handy-App für Airsoft-Teams: Luftbildkarte mit den Positionen aller Mitspieler, Markern, Linien, Flächen, Team-Chat und Entfernungsmesser, verbunden durch Mesh-Linien. Läuft hier als Demo mit simulierten Spielern. Ähnlich wie ein Live-Standort-Tracker oder Blue-Force-Tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f4ecd6">
+<meta name="theme-color" content="#141514">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mesh">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">
-<link rel="preload" href="vendor/overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <svg hidden><defs>
-<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
-<symbol id="i-team" viewBox="0 0 24 24"><circle cx="6" cy="17" r="2.6"/><circle cx="18" cy="15" r="2.6"/><circle cx="11" cy="6" r="2.6"/><path d="M7 14.6 10 8.4M8.6 16.6l6.8-1.1M12.6 8.1l3.8 4.8"/></symbol>
-<symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></symbol>
-<symbol id="i-north" viewBox="0 0 24 24"><path d="M12 3l5 9H7z" fill="currentColor"/><path d="M7 12l5 9 5-9"/></symbol>
-<symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
-<symbol id="i-mini" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12L8.5 4.5M12 12l3.5-7.5"/><circle cx="16" cy="15" r="1.4" fill="currentColor"/></symbol>
-<symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
-<symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
-<symbol id="i-spin" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/></symbol>
-<symbol id="i-hit" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-<symbol id="i-help" viewBox="0 0 24 24"><path d="M12 4v10M12 18.5v.5"/></symbol>
-<symbol id="i-rally" viewBox="0 0 24 24"><path d="M12 4l8.5 15h-17z"/></symbol>
-<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 2l7 18-7-4.5L5 20z" fill="currentColor"/></symbol>
-<symbol id="i-cross" viewBox="0 0 48 48"><path d="M24 2v17M24 29v17M2 24h17M29 24h17"/><circle cx="24" cy="24" r="1.6" fill="currentColor"/></symbol>
+<symbol id="g-back" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="g-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></symbol>
+<symbol id="g-chat" viewBox="0 0 24 24"><path d="M4 4h16v12H9l-5 4z"/><path d="M8 8.5h8M8 12h5"/></symbol>
+<symbol id="g-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-4 2.4-6 6-6s6 2 6 6zM15.5 5.2a3.2 3.2 0 0 1 0 5.8M17.5 13.6c2.2.8 3.5 2.6 3.5 5.4"/></symbol>
+<symbol id="g-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M3.5 6h2M3.5 12h2M3.5 18h2" stroke-width="3"/></symbol>
+<symbol id="g-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/><circle cx="12" cy="12" r="6.6"/></symbol>
+<symbol id="g-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+<symbol id="g-course" viewBox="0 0 24 24"><path d="M12 3l7 17-7-4.5L5 20z" fill="currentColor"/></symbol>
+<symbol id="g-skull" viewBox="0 0 24 24"><path d="M7 17.5c-2-1-3-3-3-6C4 6.800 7.400 3.500 12 3.500s8 3.300 8 8c0 3-1 5-3 6V21H7z"/><circle cx="9" cy="12" r="1.7" fill="currentColor"/><circle cx="15" cy="12" r="1.7" fill="currentColor"/><path d="M12 15v1.500M10.300 21v-2M13.700 21v-2"/></symbol>
+<symbol id="g-med" viewBox="0 0 24 24"><path d="M9 3.500h6V9h5.500v6H15v5.500H9V15H3.500V9H9z"/></symbol>
+<symbol id="g-map" viewBox="0 0 24 24"><path d="M3 6l6-2.500 6 2.500 6-2.500v14.500L15 20.500 9 18l-6 2.500zM9 3.500V18M15 6v14.500"/></symbol>
+<symbol id="g-lock" viewBox="0 0 24 24"><path d="M5 11h14v10H5zM8 11V7.500a4 4 0 0 1 8 0V11"/><path d="M12 15v2.500"/></symbol>
+<symbol id="g-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></symbol>
+<symbol id="g-watch" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.500"/><path d="M12 8.500V12l2.500 1.500M9 5.800L9.500 2h5l.5 3.800M9 18.200l.5 3.800h5l.5-3.800"/></symbol>
+<symbol id="g-north" viewBox="0 0 24 24"><path d="M12 3l5 9H7z" fill="currentColor"/><path d="M7 12l5 9 5-9"/></symbol>
+<symbol id="g-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="g-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="g-spin" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3v4.500h-4.500"/></symbol>
+<symbol id="g-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="g-tall" viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></symbol>
+<symbol id="g-arrow" viewBox="0 0 24 24"><path d="M12 2l7 18-7-4.500L5 20z" fill="currentColor"/></symbol>
+<symbol id="g-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="g-send" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+<symbol id="g-eye" viewBox="0 0 24 24"><path d="M2.500 12C5 7.500 8.200 5.500 12 5.500S19 7.500 21.500 12C19 16.500 15.800 18.500 12 18.500S5 16.500 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></symbol>
+<symbol id="g-off" viewBox="0 0 24 24"><path d="M2.500 12C5 7.500 8.200 5.500 12 5.500S19 7.500 21.500 12C19 16.500 15.800 18.500 12 18.500S5 16.500 2.500 12zM4 20L20 4"/></symbol>
+<symbol id="g-copy" viewBox="0 0 24 24"><path d="M8 8h12v13H8zM16 8V3H4v13h4"/></symbol>
+<symbol id="g-edit" viewBox="0 0 24 24"><path d="M4 20v-4L16 4l4 4L8 20zM13 7l4 4"/></symbol>
+<symbol id="g-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+<symbol id="g-trash" viewBox="0 0 24 24"><path d="M4 6.500h16M9 6.500V3.500h6v3M6 6.500l1 14.500h10l1-14.500M10 11v6M14 11v6"/></symbol>
+<symbol id="g-ruler" viewBox="0 0 24 24"><path d="M2.500 8h19v8h-19zM6.500 8v3.500M10.200 8v3.500M13.800 8v3.500M17.500 8v3.500"/></symbol>
+<symbol id="g-undo" viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a5.500 5.500 0 0 1 0 11h-3"/></symbol>
+<symbol id="g-line" viewBox="0 0 24 24"><path d="M7 16.500L16.500 7"/><path d="M3 15h5.500v5.500H3zM15.500 3.500H21V9h-5.500z"/></symbol>
+<symbol id="g-area" viewBox="0 0 24 24"><path d="M12 3l9 6.800-3.500 10.700h-11L3 9.800z"/></symbol>
+<symbol id="g-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/></symbol>
+<symbol id="g-point" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2.200" fill="currentColor"/></symbol>
+<symbol id="g-foe" viewBox="0 0 24 24"><path d="M12 2.500l9.500 9.500-9.500 9.500L2.500 12zM7.300 7.300l9.400 9.400M16.700 7.300l-9.400 9.400"/></symbol>
+<symbol id="g-rally" viewBox="0 0 24 24"><path d="M12 4l8.500 15h-17z"/></symbol>
+<symbol id="g-flag" viewBox="0 0 24 24"><path d="M6 21V3.500h12l-3 4.200 3 4.300H6"/></symbol>
+<symbol id="g-sight" viewBox="0 0 24 24"><path d="M3 18L21 6M3 21v-6M21 9V3"/><path d="M9 21l3-5 3 5z"/></symbol>
+<symbol id="g-share" viewBox="0 0 24 24"><path d="M12 15V3M7.500 7L12 3l4.500 4M5 12v9h14v-9"/></symbol>
+<symbol id="g-check" viewBox="0 0 24 24"><path d="M4.500 12.500l5 5 10-11"/></symbol>
+<symbol id="g-reply" viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h9c4 0 7 2.500 7 7"/></symbol>
+<symbol id="g-cross" viewBox="0 0 48 48"><path d="M24 2v17M24 29v17M2 24h17M29 24h17"/><circle cx="24" cy="24" r="1.600" fill="currentColor"/></symbol>
 </defs></svg>
 
 <canvas id="map" aria-label="Karte mit den Positionen des Teams"></canvas>
-
 <div id="holo" hidden><canvas id="gl"></canvas><canvas id="over" aria-label="Drehbares 3D-Hologramm des Geländes mit den Positionen des Teams"></canvas></div>
-
 <canvas id="mini" hidden aria-label="Runde Minimap in Blickrichtung mit den Positionen des Teams"></canvas>
 
 <div id="game" hidden>
   <header>
-    <button id="team" class="pill"><svg><use href="#i-team"/></svg><span id="state">Verbinde…</span></button>
-    <button id="score" class="pill" hidden><i class="sq s0"></i><b id="n0">0</b><i class="sq s1"></i><b id="n1">0</b></button>
-    <button id="menu" class="round" aria-label="Menü"><svg><use href="#i-menu"/></svg></button>
+    <div class="bar"><button id="back" aria-label="Zurück"><svg><use href="#g-back"/></svg></button><button id="search" aria-label="Suchen" aria-pressed="false"><svg><use href="#g-search"/></svg></button><button id="chat" aria-label="Chat" aria-pressed="false"><svg><use href="#g-chat"/></svg><b id="unread" hidden></b></button><button id="team" aria-label="Team" aria-pressed="false"><svg><use href="#g-team"/></svg></button><button id="marks" aria-label="Marker und Ziele" aria-pressed="false"><svg><use href="#g-list"/></svg></button><button id="menu" aria-label="Einstellungen" aria-pressed="false"><svg><use href="#g-gear"/></svg></button></div>
+    <div class="pills"><span class="pill" id="p-net"><i class="dot"></i><span id="state">Verbinde…</span></span><span class="pill" id="p-me" hidden></span><span class="pill" id="p-gpsx"><i class="dot"></i>GPS</span><span class="pill" id="p-bat" hidden></span><button class="pill" id="score" hidden><i class="sq s0"></i><b id="n0">0</b><i class="sq s1"></i><b id="n1">0</b></button></div>
+    <button id="alert" hidden></button>
+    <button id="note" hidden></button>
   </header>
-  <p id="note" role="status" hidden></p>
-  <button id="alert" hidden></button>
-  <nav aria-label="Karte">
-    <button id="north" class="round" aria-label="Karte in Blickrichtung drehen" aria-pressed="false"><svg><use href="#i-north"/></svg></button>
-    <button id="locate" class="round" aria-label="Auf mich zentrieren"><svg><use href="#i-locate"/></svg></button>
-    <button id="b-holo" class="round" aria-label="3D-Hologramm" aria-pressed="false"><svg><use href="#i-cube"/></svg></button>
-    <button id="b-mini" class="round" aria-label="Minimap" aria-pressed="false"><svg><use href="#i-mini"/></svg></button>
-  </nav>
-  <div id="scale"><i></i><span></span></div>
+  <nav aria-label="Ansichten"><button id="b-holo" aria-label="3D-Hologramm" aria-pressed="false"><svg><use href="#g-cube"/></svg></button><button id="b-mini" aria-label="Minimap" aria-pressed="false"><svg><use href="#g-watch"/></svg></button><button id="north" aria-label="Karte nach Norden drehen"><svg id="needle"><use href="#g-north"/></svg></button></nav>
   <footer>
     <section id="cap" hidden aria-live="polite"><b id="cap-n"></b><div><span id="cap-t"></span><i id="cap-bar"><i></i></i></div></section>
-    <div id="strip" hidden><label for="r-ex">Höhen <output id="o-ex"></output></label><input type="range" id="r-ex" min="1" max="6" step="0.5" value="2"><button id="b-spin" aria-label="Von allein drehen" aria-pressed="false"><svg><use href="#i-spin"/></svg></button>
-      <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">© OpenStreetMap, Höhen: Terrain Tiles, Copernicus EU-DEM, USGS</a></div>
-    <section id="track" hidden aria-label="Mitspieler verfolgen">
-      <button id="t-prev" aria-label="Vorheriger Mitspieler"><svg><use href="#i-prev"/></svg></button>
-      <div><strong id="t-dist"></strong><span id="t-name" aria-live="polite"></span></div>
-      <button id="t-next" aria-label="Nächster Mitspieler"><svg><use href="#i-next"/></svg></button>
-      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
-    </section>
-    <section id="card" hidden aria-live="polite">
-      <svg id="c-arrow"><use href="#i-arrow"/></svg>
-      <div><h2 id="c-name"></h2><p id="c-sub"></p></div><strong id="c-dist"></strong>
-      <button id="c-close" class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button>
-    </section>
-    <div id="acts">
-      <button id="hit" aria-pressed="false"><svg><use href="#i-hit"/></svg><span>Hit</span></button>
-      <button id="help" aria-pressed="false"><svg><use href="#i-help"/></svg><span>Brauche Hilfe</span></button>
-      <button id="rally" aria-pressed="false"><svg><use href="#i-rally"/></svg><span>Sammeln hier</span></button>
-    </div>
+    <div id="strip" hidden><label for="r-ex">Höhen <output id="o-ex"></output></label><input type="range" id="r-ex" min="1" max="6" step="0.5" value="2"><button id="b-spin" aria-label="Von allein drehen" aria-pressed="false"><svg><use href="#g-spin"/></svg></button>
+      <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Höhen: Terrain Tiles, Copernicus EU-DEM, USGS</a></div>
+    <section id="track" hidden aria-label="Mitspieler verfolgen"><button id="t-prev" aria-label="Vorheriger Mitspieler"><svg><use href="#g-prev"/></svg></button><div><strong id="t-dist"></strong><span id="t-name" aria-live="polite"></span></div><button id="t-next" aria-label="Nächster Mitspieler"><svg><use href="#g-next"/></svg></button></section>
+    <section id="card" hidden aria-live="polite"><svg id="c-arrow"><use href="#g-arrow"/></svg><div><h2 id="c-name"></h2><p id="c-sub"></p></div><strong id="c-dist"></strong><button id="c-close" aria-label="Schließen"><svg><use href="#g-close"/></svg></button></section>
+    <div id="foot"><a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"></a><div id="scale"><span></span><i></i></div></div>
+    <div id="acts"><button id="locate" aria-label="Auf mich zentrieren"><svg><use href="#g-locate"/></svg></button><span></span><button id="help" aria-label="Ich brauche Hilfe" aria-pressed="false"><svg><use href="#g-med"/></svg></button><button id="hit" aria-label="Hit: ich bin raus" aria-pressed="false"><svg><use href="#g-skull"/></svg></button><button id="mapset" aria-label="Karten-Einstellungen" aria-pressed="false"><svg><use href="#g-map"/></svg></button><button id="lock" aria-label="Display sperren"><svg><use href="#g-lock"/></svg></button></div>
   </footer>
 </div>
-<aside id="side" hidden aria-label="Team"><h2>Team</h2><ul class="list"></ul></aside>
-<a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+
+<div id="ring" hidden><div class="wheel" role="menu" aria-label="Hier einfügen"><button role="menuitem" id="r-copy" class=""><svg><use href="#g-copy"/></svg><span>Koord.</span></button><button role="menuitem" id="r-foe" class="red"><svg><use href="#g-foe"/></svg><span>Gegner</span></button><button role="menuitem" id="r-med" class="org"><svg><use href="#g-med"/></svg><span>Medic</span></button><button role="menuitem" id="r-dist" class=""><svg><use href="#g-ruler"/></svg><span>Distanz</span></button><button role="menuitem" id="r-area" class=""><svg><use href="#g-area"/></svg><span>Fläche</span></button><button role="menuitem" id="r-line" class=""><svg><use href="#g-line"/></svg><span>Linie</span></button><button role="menuitem" id="r-point" class=""><svg><use href="#g-point"/></svg><span>Punkt</span></button><button role="menuitem" id="rally" class=""><svg><use href="#g-rally"/></svg><span>Sammeln</span></button></div><p id="r-grid"></p></div>
 
 <div id="pick" hidden>
-  <svg class="cross"><use href="#i-cross"/></svg>
-  <div class="bar"><p id="p-text"></p><div class="row"><button id="p-no">Abbrechen</button><button id="p-gps">Ich stehe dort</button><button id="p-ok" class="main">Punkt setzen</button></div></div>
+  <svg class="cross"><use href="#g-cross"/></svg>
+  <div class="sheet"><p id="p-text"></p><div class="row"><button id="p-no">Abbrechen</button><button id="p-gps">Ich stehe dort</button><button id="p-ok" class="main">Punkt setzen</button></div></div>
 </div>
 
 <main id="start">
-  <h1>Airsoft-Mesh</h1>
-  <p id="lead">Finde dein Team auf der Karte, live und ohne Funkspruch.</p>
+  <h1>Airsoft <br>Mesh</h1>
+  <p id="lead">Eine Karte für das ganze Team. Live, verschlüsselt, kostenlos.</p>
   <form id="f-start">
     <label for="name">Dein Rufname</label>
     <input id="name" maxlength="14" autocomplete="nickname" autocapitalize="words" required>
@@ -94,31 +102,46 @@
     <button id="b-resume" class="main" hidden>Weiter im letzten Spiel</button>
     <div class="row"><button id="b-new" class="main">Spiel erstellen</button><button id="b-join">Beitreten</button></div>
   </form>
-  <div class="row"><button id="b-maps" class="plain">Karte vorbereiten</button><button id="b-demo" class="plain">Demo ansehen</button></div>
+  <div class="row"><button id="b-maps">Karte vorbereiten</button><button id="b-demo">Demo ansehen</button></div>
 </main>
 
-<dialog id="d-menu"><div class="head"><h2>Menü</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
-  <section id="demo-box" hidden>
-    <h3>Simulation</h3>
+<dialog id="d-chat" class="full" aria-labelledby="d-chat-h"><div class="head"><h2 id="d-chat-h" tabindex="-1" autofocus>Chat</h2><button id="chat-tall" aria-label="Chat groß anzeigen" aria-pressed="false"><svg><use href="#g-tall"/></svg></button><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
+<div class="tabs" role="tablist"><button role="tab" id="t-all" aria-selected="true">Alle</button><button role="tab" id="t-notes" aria-selected="false">Notizen</button><button role="tab" id="t-brief" aria-selected="false">Briefing</button></div>
+  <ol id="log" aria-live="polite"></ol>
+  <div id="page" hidden><textarea id="i-page" rows="5" maxlength="1500"></textarea><p class="hint" id="page-hint"></p><button id="b-page" class="main">Speichern</button></div>
+  <div id="write"><p id="reply" hidden><span></span><button id="reply-x" aria-label="Antwort abbrechen"><svg><use href="#g-close"/></svg></button></p><div id="quick"></div>
+    <form id="f-chat"><input id="i-chat" maxlength="400" autocomplete="off" enterkeyhint="send" aria-label="Nachricht ans Team" placeholder="Nachricht ans Team"><button class="main" aria-label="Senden"><svg><use href="#g-send"/></svg></button></form></div></dialog>
+<dialog id="d-team" class="full" aria-labelledby="d-team-h"><div class="head"><h2 id="d-team-h" tabindex="-1" autofocus>Team</h2><button id="b-invite">Einladen</button><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
+<ul class="list"></ul></dialog>
+<dialog id="d-marks" class="full" aria-labelledby="d-marks-h"><div class="head"><h2 id="d-marks-h" tabindex="-1" autofocus>Marker</h2><button id="m-zones">Ziele</button><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
+<div class="row three"><button id="k-point"><svg><use href="#g-plus"/></svg>Marker</button><button id="k-line"><svg><use href="#g-line"/></svg>Linie</button><button id="k-area"><svg><use href="#g-area"/></svg>Fläche</button></div><div id="k-list"></div></dialog>
+<dialog id="d-item" class="" aria-labelledby="d-item-h"><div class="head"><h2 id="d-item-h" tabindex="-1" autofocus></h2><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
+<p id="it-sub"></p><div id="it-grid"><div><small>Koordinaten (MGRS)</small><strong id="it-mgrs"></strong></div><button id="it-copy"><svg><use href="#g-copy"/></svg><span>Kopieren</span></button></div>
+  <div class="tiles"><button id="it-edit"><svg><use href="#g-edit"/></svg><span>Bearbeiten</span></button><button id="it-move"><svg><use href="#g-move"/></svg><span>Verschieben</span></button><button id="it-go"><svg><use href="#g-course"/></svg><span>Hinführen</span></button><button id="it-sight"><svg><use href="#g-sight"/></svg><span>Sichtlinie</span></button><button id="it-dist"><svg><use href="#g-ruler"/></svg><span>Distanz</span></button><button id="it-del" class="warn"><svg><use href="#g-trash"/></svg><span>Löschen</span></button></div></dialog>
+<dialog id="d-drop" class="" aria-labelledby="d-drop-h"><div class="head"><h2 id="d-drop-h" tabindex="-1" autofocus>Marker setzen</h2><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
+<form id="f-drop"><input id="i-drop" maxlength="24" autocomplete="off" aria-label="Name des Markers" placeholder="Name (freiwillig)"><button class="main" id="drop-ok">Hier setzen</button></form>
+  <div class="tabs" role="tablist"><button role="tab" id="s-basis" aria-selected="true">Basis</button><button role="tab" id="s-taktik" aria-selected="false">Taktik</button></div><div id="shapes" class="pickrow"></div><div id="cols" class="pickrow dots"></div><p class="hint">Schieb die Karte, bis das Fadenkreuz passt.</p></dialog>
+<dialog id="d-draw" class="" aria-labelledby="d-draw-h"><div class="head"><h2 id="d-draw-h" tabindex="-1" autofocus></h2><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
+<p id="dr-sum" class="sum"></p><canvas id="dr-prof" hidden></canvas><p id="dr-sight" class="hint" hidden></p>
+  <div id="dr-look"><input id="i-draw" maxlength="24" autocomplete="off" aria-label="Name" placeholder="Name (freiwillig)"><div id="dr-cols" class="pickrow dots"></div><div id="dr-styles" class="pickrow"></div></div>
+  <div class="row three"><button id="dr-undo"><svg><use href="#g-undo"/></svg>Zurück</button><button id="dr-clear"><svg><use href="#g-trash"/></svg>Leeren</button><button id="dr-ok" class="main">Speichern</button></div></dialog>
+<dialog id="d-search" class="full" aria-labelledby="d-search-h"><div class="head"><h2 id="d-search-h" tabindex="-1" autofocus>Suchen</h2><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
+<form id="f-find" class="row"><input id="i-find" aria-label="Ort, Name oder Koordinaten" autocomplete="off" placeholder="Ort, Name, Koordinaten"><button class="main" aria-label="Suchen"><svg><use href="#g-search"/></svg></button></form><p id="find-info" class="hint">Findet Mitspieler, Marker, Orte (OpenStreetMap) und Koordinaten wie 32U NC 50012 10535.</p><ul id="hits" class="list"></ul></dialog>
+<dialog id="d-map" class="full" aria-labelledby="d-map-h"><div class="head"><h2 id="d-map-h" tabindex="-1" autofocus>Karte</h2><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
+<h3>Ansicht</h3><div class="views" role="radiogroup" aria-label="Kartenart"><button id="v-photo" role="radio"><i></i>Luftbild</button><button id="v-osm" role="radio"><i></i>Straßenkarte</button><button id="v-plain" role="radio"><i></i>Gelände</button></div>
+  <div class="chips"><button id="l-ways" aria-pressed="false">Wege</button><button id="l-iso" aria-pressed="false">Höhenlinien</button><button id="l-grid" aria-pressed="false">Gitter</button><button id="l-mesh" aria-pressed="false">Mesh-Linien</button></div><p id="v-info" class="hint"></p>
+  <h3>Werkzeuge</h3><button id="x-dist" class="go"><svg><use href="#g-ruler"/></svg><span>Entfernung messen</span><svg class=chev><use href="#g-next"/></svg></button><button id="x-course" class="sw" aria-pressed="false"><svg><use href="#g-course"/></svg><span>Karte in Blickrichtung</span><i aria-hidden="true"></i></button><button id="m-holo" class="go"><svg><use href="#g-cube"/></svg><span>3D-Hologramm</span><svg class=chev><use href="#g-next"/></svg></button><button id="m-mini" class="go"><svg><use href="#g-watch"/></svg><span>Minimap (Uhr)</span><svg class=chev><use href="#g-next"/></svg></button><button id="m-maps" class="go"><svg><use href="#g-map"/></svg><span>Offline-Karten und Feldplan<small>Vor dem Spieltag zu Hause laden</small></span><svg class=chev><use href="#g-next"/></svg></button></dialog>
+<dialog id="d-menu" class="full" aria-labelledby="d-menu-h"><div class="head"><h2 id="d-menu-h" tabindex="-1" autofocus>Einstellungen</h2><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
+<section id="demo-box" hidden><h3>Simulation</h3>
     <label for="r-count">Mitspieler <output id="o-count"></output></label><input type="range" id="r-count" min="1" max="20">
     <label for="r-signal">Empfang auf dem Feld <output id="o-signal"></output></label><input type="range" id="r-signal" min="0" max="100" step="5">
-    <div class="row"><button id="b-simhit">Jemand hat Hit</button><button id="b-simhelp">Jemand braucht Hilfe</button></div>
-  </section>
-  <section class="stack">
-    <button id="m-invite">Mitspieler einladen</button>
-    <button id="m-zones">Ziele und Seiten</button>
-    <button id="m-maps">Karte und Feldplan</button>
-    <button id="m-mini">Minimap</button>
-    <button id="m-holo">3D-Hologramm</button>
-    <button id="m-night" aria-pressed="false">Nachtmodus</button>
-    <button id="m-pocket">Taschenmodus</button>
-    <p class="hint">Der Taschenmodus macht das Display schwarz, sendet aber weiter. Sperr das Handy nicht, sonst stoppt die Ortung. Sammelpunkt woanders setzen: lange auf die Karte drücken.</p>
-    <button id="m-leave" class="warn">Spiel verlassen</button>
-  </section></dialog>
+    <div class="row"><button id="b-simhit">Jemand hat Hit</button><button id="b-simhelp">Jemand braucht Hilfe</button></div></section>
+  <section class="rows"><button id="m-invite" class="go"><svg><use href="#g-share"/></svg><span>Mitspieler einladen</span><svg class=chev><use href="#g-next"/></svg></button><button id="m-zones2" class="go"><svg><use href="#g-flag"/></svg><span>Ziele und Seiten</span><svg class=chev><use href="#g-next"/></svg></button><button id="m-night" class="sw" aria-pressed="false"><svg><use href="#g-eye"/></svg><span>Nachtmodus</span><i aria-hidden="true"></i></button><button id="m-voice" class="sw" aria-pressed="false"><svg><use href="#g-chat"/></svg><span>Meldungen vorlesen</span><i aria-hidden="true"></i></button><button id="m-pocket" class="go"><svg><use href="#g-lock"/></svg><span>Taschenmodus<small>Schwarzes Display, sendet weiter</small></span><svg class=chev><use href="#g-next"/></svg></button></section>
+  <p class="hint">Lange auf die Karte drücken öffnet das Rad für Marker, Linien und Messen. Lass das Handy entsperrt, sonst stoppt die Ortung.</p></dialog>
+<dialog id="d-leave" class="" aria-labelledby="d-leave-h"><div class="head"><h2 id="d-leave-h" tabindex="-1" autofocus>Spiel verlassen?</h2><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
+<p id="leave-t">Dein Team sieht dich danach nicht mehr.</p><div class="row"><button data-close>Bleiben</button><button id="m-leave" class="warn">Spiel verlassen</button></div></dialog>
+<dialog id="d-zones" class="full" aria-labelledby="d-zones-h"><div class="head"><h2 id="d-zones-h" tabindex="-1" autofocus>Ziele und Seiten</h2><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
 
-<dialog id="d-team"><div class="head"><h2>Team</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div><ul class="list"></ul></dialog>
-
-<dialog id="d-zones"><div class="head"><h2>Ziele und Seiten</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
   <section id="z-side"><h3>Deine Seite</h3><div class="row seg"><button id="z-0" aria-pressed="true"><i class="sq s0"></i>Blau</button><button id="z-1" aria-pressed="false"><i class="sq s1"></i>Gelb</button></div>
     <p class="hint">Du siehst nur die Mitspieler deiner Seite. Wer zuschaut (Orga), sieht beide.</p></section>
   <section><h3>Haltezeit</h3><div class="row" id="z-score"><p><i class="sq s0"></i>Blau <strong id="h0">0:00</strong></p><p><i class="sq s1"></i>Gelb <strong id="h1">0:00</strong></p></div>
@@ -127,27 +150,26 @@
   <section><label for="r-zrad">Größe der Ziele <output id="o-zrad"></output></label><input type="range" id="r-zrad" min="10" max="60" step="5">
     <label for="r-zsec">Zeit zum Einnehmen <output id="o-zsec"></output></label><input type="range" id="r-zsec" min="10" max="180" step="10">
     <button id="z-new">Neue Runde starten</button></section></dialog>
+<dialog id="d-invite" class="full" aria-labelledby="d-invite-h"><div class="head"><h2 id="d-invite-h" tabindex="-1" autofocus>Mitspieler einladen</h2><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
 
-<dialog id="d-invite"><div class="head"><h2>Mitspieler einladen</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
   <p>In der App auf „Beitreten“ tippen und scannen, oder den Code eingeben.</p><div class="row seg"><button id="i-0" aria-pressed="true"></button><button id="i-1" aria-pressed="false"></button></div><canvas id="qr"></canvas><p id="code"></p>
   <button id="b-share" class="main">Einladungslink teilen</button><p class="hint">Wer den Code hat, sieht eure Positionen. Teile ihn nur mit dem Team und nimm für jedes Spiel einen neuen.</p></dialog>
+<dialog id="d-join" class="" aria-labelledby="d-join-h"><div class="head"><h2 id="d-join-h" tabindex="-1" autofocus>Spiel beitreten</h2><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
 
-<dialog id="d-join"><div class="head"><h2>Spiel beitreten</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
   <video id="cam" playsinline muted hidden></video><button id="b-scan">QR-Code scannen</button>
   <form id="f-join"><label for="i-code">Teamcode oder Einladungslink</label><input id="i-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="7K2M-…"><p class="err" id="e-join" role="alert"></p><button class="main">Beitreten</button></form></dialog>
+<dialog id="d-maps" class="full" aria-labelledby="d-maps-h"><div class="head"><h2 id="d-maps-h" tabindex="-1" autofocus>Offline-Karten</h2><button data-close aria-label="Schließen"><svg><use href="#g-close"/></svg></button></div>
 
-<dialog id="d-maps"><div class="head"><h2>Karte und Feldplan</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
   <section><h3>Gelände offline speichern</h3>
     <form id="f-search" class="row"><input id="i-search" aria-label="Ort oder Feld suchen" placeholder="Ort oder Feld suchen"><button>Suchen</button></form><ul id="found" class="list"></ul>
-    <p class="hint">Gespeichert wird der Umkreis um die Kartenmitte. Am besten zu Hause im WLAN.</p>
+    <label class="check"><input type="checkbox" id="with-photo" checked> Luftbild mitspeichern</label><p class="hint">Gespeichert wird der Umkreis um die Kartenmitte. Am besten zu Hause im WLAN.</p>
     <label for="r-radius">Umkreis <output id="o-radius"></output></label><input type="range" id="r-radius" min="300" max="3000" step="100" value="1000">
     <button id="b-load" class="main">Diesen Ausschnitt speichern</button><p id="load" class="err" role="status"></p><ul id="areas" class="list"></ul></section>
   <section><h3>Eigener Feldplan</h3>
     <p class="hint">Foto oder Bild vom Plan wählen und an 3 Punkten auf der Karte ausrichten. Danach kannst du ihn als Datei ans Team geben.</p>
     <input type="file" id="i-plan" accept="image/*,.feldplan" hidden><button id="b-plan">Plan auswählen</button><p id="e-plan" class="err" role="status"></p><ul id="plans" class="list"></ul></section>
   <details><summary>Eigenes Relay (für Technikfans)</summary><form id="f-server"><label for="i-server">Adresse eines MQTT-Servers, leer = kostenlose öffentliche Relays</label><input id="i-server" autocomplete="off" placeholder="wss://…"><p class="err" id="e-server" role="status"></p><button>Speichern</button></form></details></dialog>
-
-<div id="pocket" hidden><p>Taschenmodus. Zweimal tippen zum Aufwecken.</p></div>
+<div id="pocket" hidden><div><strong id="pk-time"></strong><p id="pk-state"></p><p id="pk-msg"></p><p class="tip">Zweimal tippen zum Aufwecken</p></div></div>
 <script src="vendor/mqtt.min.js" defer></script>
 <script src="vendor/jsQR.js" defer></script>
 <script src="vendor/qrcode.js" defer></script>
