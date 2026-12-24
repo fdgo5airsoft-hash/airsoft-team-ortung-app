@@ -2,6 +2,7 @@
 import { toNorm, metersPerNorm, meshLinks, fmtAge, fmtDist, distance } from './geo.js';
 import { heightAt } from './relief.js';
 import { LIVE } from './team.js';
+import { paintZone, badge } from './zones.js';
 const DAY = { bg: ['#0c3a40', '#031013'], line: [.45, 1, .9], fill: [.03, .17, .19], soft: [.2, .75, .68], build: [.75, 1, .95], water: [.25, .65, 1], text: '#eafffb', halo: '#03181b', mesh: '#ff5fd2', help: '#ff7a45', me: '#ffffff', rim: '#7dfbe6',
   tint: { forest: '#0d5a4a', scrub: '#12584f', grass: '#2a6a50', farm: '#1f5c50', water: '#0b4f86', sand: '#4a6350', settle: '#1f4f55', pitch: '#46654c' } };
 const NIGHT = { bg: ['#1a0504', '#050101'], line: [.85, .2, .13], fill: [.07, .012, .01], soft: [.5, .11, .07], build: [.9, .28, .2], water: [.6, .1, .07], text: '#ff6a55', halo: '#080202', mesh: '#e8301f', help: '#ff8a70', me: '#ff9a86', rim: '#a8281b',
@@ -184,6 +185,11 @@ export class Holo {
     ring(1.05, null, .7, 2); ring(1.1, null, .25, 5);
     g.fillStyle = C.rim; const zr = K.f[2] - R * .16;
     for (const [n, q] of [['N', 90], ['O', 0], ['S', 270], ['W', 180]]) { const c = Math.cos(q * TAU / 360), s = Math.sin(q * TAU / 360), p = S(this.fx + c * R * 1.17, this.fy + s * R * 1.17, zr); this.text(n, p[0], p[1], C, n === 'N' ? 18 : 14, 800, 'center'); }
+    for (const z of this.zones?.list() || []) {
+      const [x, y] = this.local(z.pos), r = this.zones.cfg.rad; if (Math.hypot(x - this.fx, y - this.fy) > R * .97) continue;
+      const c = new Path2D(); let far = 0; const s = S(x, y, this.ground(x, y) * this.ex); for (let i = 0; i < 40; i++) { const a = x + Math.cos(i / 40 * TAU) * r, b = y + Math.sin(i / 40 * TAU) * r, q = S(a, b, this.ground(a, b) * this.ex); far = Math.max(far, Math.hypot(q[0] - s[0], q[1] - s[1])); c.lineTo(q[0], q[1]); } c.closePath();
+      const look = this.night ? 'night' : 'dark', t = S(x, y, this.ground(x, y) * this.ex + R * .2); paintZone(g, c, s[0], s[1], far, z, this.side, look, this.zones.split.has(z.id)); g.strokeStyle = C.text; g.globalAlpha = .5; g.lineWidth = 2; g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(t[0], t[1]); g.stroke(); g.globalAlpha = 1; badge(g, t[0], t[1], z, this.side, look, 12);
+    }
     const up = R * .13, place = o => {
       const [x, y] = this.local(o.pos); let h = o.holo; if (!h || calm.matches || Math.hypot(h[0] - x, h[1] - y) > 150) h = [x, y]; else { const k = 1 - Math.exp(-dt / 350); h = [h[0] + (x - h[0]) * k, h[1] + (y - h[1]) * k]; if (Math.hypot(h[0] - x, h[1] - y) > .3) busy = true; } o.holo = h;
       let [a, b] = h; const d = Math.hypot(a - this.fx, b - this.fy), out = d > R; if (out) { a = this.fx + (a - this.fx) * R / d; b = this.fy + (b - this.fy) * R / d; }
@@ -192,7 +198,7 @@ export class Holo {
     const me = this.me?.pos ? place(this.me) : null, H = this.players.filter(p => p.pos).map(place); this.heads = H;
     const live = H.filter(h => now - h.p.fixAt < LIVE).concat(me && !me.p.watch && now - me.p.fixAt < LIVE ? me : []);
     g.lineCap = 'round';
-    for (const [i, j, d] of meshLinks(live.map(h => h.p.pos))) { const a = live[i], b = live[j], w = clamp(4.5 - d / 60, 1.3, 4.5); g.strokeStyle = C.mesh; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.globalAlpha = .22; g.lineWidth = w + 6; g.stroke(); g.globalAlpha = .95; g.lineWidth = w; g.stroke(); g.globalAlpha = 1; }
+    for (const [i, j, d] of meshLinks(live.map(h => h.p.pos), live.map(h => h.p.side || 0))) { const a = live[i], b = live[j], w = clamp(4.5 - d / 60, 1.3, 4.5); g.strokeStyle = C.mesh; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.globalAlpha = .22; g.lineWidth = w + 6; g.stroke(); g.globalAlpha = .95; g.lineWidth = w; g.stroke(); g.globalAlpha = 1; }
     if (this.rally) { const [x, y] = this.local(this.rally.pos); if (Math.hypot(x - this.fx, y - this.fy) < R) { const z = this.ground(x, y) * this.ex, r = R * .06; g.beginPath(); for (let i = 0; i < 3; i++) { const s = S(x + r * Math.sin(i * TAU / 3), y + r * Math.cos(i * TAU / 3), z); g.lineTo(s[0], s[1]); } g.closePath(); g.strokeStyle = C.mesh; g.lineWidth = 3.5; g.stroke(); const s = S(x, y, z); g.fillStyle = C.mesh; this.text('Sammeln', s[0], s[1] + 20, C, 14, 800, 'center'); } }
     const beam = (h, col) => { const q = g.createLinearGradient(h.gx, h.gy, h.x, h.y || h.gy + 1); q.addColorStop(0, col + '30'); q.addColorStop(1, col); g.strokeStyle = q; g.lineWidth = 3; g.beginPath(); g.moveTo(h.gx, h.gy); g.lineTo(h.x, h.y); g.stroke(); g.fillStyle = col; g.beginPath(); g.arc(h.gx, h.gy, 3, 0, 7); g.fill(); };
     const boxes = H.concat(me || []).map(h => [h.x - 11, h.y - 11, h.x + 11, h.y + 11]);

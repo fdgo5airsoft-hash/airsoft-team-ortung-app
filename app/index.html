@@ -42,6 +42,7 @@
 <div id="game" hidden>
   <header>
     <button id="team" class="pill"><svg><use href="#i-team"/></svg><span id="state">Verbinde…</span></button>
+    <button id="score" class="pill" hidden><i class="sq s0"></i><b id="n0">0</b><i class="sq s1"></i><b id="n1">0</b></button>
     <button id="menu" class="round" aria-label="Menü"><svg><use href="#i-menu"/></svg></button>
   </header>
   <p id="note" role="status" hidden></p>
@@ -54,6 +55,7 @@
   </nav>
   <div id="scale"><i></i><span></span></div>
   <footer>
+    <section id="cap" hidden aria-live="polite"><b id="cap-n"></b><div><span id="cap-t"></span><i id="cap-bar"><i></i></i></div></section>
     <div id="strip" hidden><label for="r-ex">Höhen <output id="o-ex"></output></label><input type="range" id="r-ex" min="1" max="6" step="0.5" value="2"><button id="b-spin" aria-label="Von allein drehen" aria-pressed="false"><svg><use href="#i-spin"/></svg></button>
       <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">© OpenStreetMap, Höhen: Terrain Tiles, Copernicus EU-DEM, USGS</a></div>
     <section id="track" hidden aria-label="Mitspieler verfolgen">
@@ -104,6 +106,7 @@
   </section>
   <section class="stack">
     <button id="m-invite">Mitspieler einladen</button>
+    <button id="m-zones">Ziele und Seiten</button>
     <button id="m-maps">Karte und Feldplan</button>
     <button id="m-mini">Minimap</button>
     <button id="m-holo">3D-Hologramm</button>
@@ -115,8 +118,18 @@
 
 <dialog id="d-team"><div class="head"><h2>Team</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div><ul class="list"></ul></dialog>
 
+<dialog id="d-zones"><div class="head"><h2>Ziele und Seiten</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
+  <section id="z-side"><h3>Deine Seite</h3><div class="row seg"><button id="z-0" aria-pressed="true"><i class="sq s0"></i>Blau</button><button id="z-1" aria-pressed="false"><i class="sq s1"></i>Gelb</button></div>
+    <p class="hint">Du siehst nur die Mitspieler deiner Seite. Wer zuschaut (Orga), sieht beide.</p></section>
+  <section><h3>Haltezeit</h3><div class="row" id="z-score"><p><i class="sq s0"></i>Blau <strong id="h0">0:00</strong></p><p><i class="sq s1"></i>Gelb <strong id="h1">0:00</strong></p></div>
+    <ul id="zones" class="list"></ul><button id="z-add" class="main">Ziel setzen</button>
+    <p class="hint">Wer im Kreis steht, nimmt das Ziel für seine Seite ein. Stehen beide Seiten drin, ist es umkämpft. Mit Hit zählst du nicht.</p></section>
+  <section><label for="r-zrad">Größe der Ziele <output id="o-zrad"></output></label><input type="range" id="r-zrad" min="10" max="60" step="5">
+    <label for="r-zsec">Zeit zum Einnehmen <output id="o-zsec"></output></label><input type="range" id="r-zsec" min="10" max="180" step="10">
+    <button id="z-new">Neue Runde starten</button></section></dialog>
+
 <dialog id="d-invite"><div class="head"><h2>Mitspieler einladen</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
-  <p>In der App auf „Beitreten“ tippen und scannen, oder den Code eingeben.</p><canvas id="qr"></canvas><p id="code"></p>
+  <p>In der App auf „Beitreten“ tippen und scannen, oder den Code eingeben.</p><div class="row seg"><button id="i-0" aria-pressed="true"></button><button id="i-1" aria-pressed="false"></button></div><canvas id="qr"></canvas><p id="code"></p>
   <button id="b-share" class="main">Einladungslink teilen</button><p class="hint">Wer den Code hat, sieht eure Positionen. Teile ihn nur mit dem Team und nimm für jedes Spiel einen neuen.</p></dialog>
 
 <dialog id="d-join"><div class="head"><h2>Spiel beitreten</h2><button data-close class="plain" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>

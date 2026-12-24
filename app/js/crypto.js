@@ -29,14 +29,14 @@ export async function openTeam(code) {
   };
 }
 // Einladung: Link mit Code hinter dem #, der Teil geht nie an den Webserver
-export const makeInvite = (base, code, server) =>
-  `${base.split('#')[0]}#code=${code}${server ? '&s=' + encodeURIComponent(server) : ''}`;
+export const makeInvite = (base, code, server, side) =>
+  `${base.split('#')[0]}#code=${code}${server ? '&s=' + encodeURIComponent(server) : ''}${side ? '&g=1' : ''}`;
 export function readInvite(text) {
   const t = String(text).trim(), i = t.indexOf('#');
   if (i >= 0) {
     const q = new URLSearchParams(t.slice(i + 1)), code = cleanCode(q.get('code') || '');
     const s = q.get('s');
-    return code && { code, server: s && /^wss?:\/\//.test(s) ? s : null };
+    return code && { code, server: s && /^wss?:\/\//.test(s) ? s : null, ...(q.get('g') === '1' && { side: 1 }) };
   }
   const code = cleanCode(t);
   return code && { code, server: null };

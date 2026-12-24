@@ -16,7 +16,7 @@ export class CellNet {
       c.on('close', () => this.status());
       c.on('error', () => this.status());
       c.on('message', async (_, buf) => {
-        if (buf.length > 2048) return;
+        if (buf.length > 6144) return;
         const k = await this.team.open(buf);
         if (k && !this.stopped) this.onPacket?.(k);
       });

@@ -8,12 +8,14 @@ import { loadArea, searchPlace } from './osm.js';
 import { loadRelief } from './relief.js';
 import { Holo } from './holo.js';
 import { Mini } from './mini.js';
+import { Zones, SIDES, MAX, clock } from './zones.js';
 import * as store from './store.js';
 const { local } = store, $ = id => document.getElementById(id), now = () => Date.now();
 const onclick = (id, f) => $(id).addEventListener('click', f), show = (id, on) => { $(id).hidden = !on; };
 const map = new GeoMap($('map')), holo = new Holo($('gl'), $('over')), mini = new Mini($('mini'), document.querySelector('footer'), document.querySelector('header'));
 // In einer eingebetteten Vorschau sind GPS, Kamera und Netz gesperrt: dort läuft nur die Demo
 const embedded = self !== top;
+let zones = new Zones(), zoneDue = 0, zoneHeard = 0, zoneTick = 0, zoneKey = '', inviteSide = 0;
 let net, team, me, code, demo = false, lastSent = { t: 0 }, lastT = 0, wake, gps, gpsError = '', online = false, areas = [], plans = [], heardAt = 0;
 
 const good = /^(Suche…|Lade |Gespeichert|Feldplan ist)/; // alles andere in diesen Feldern ist ein Fehler
@@ -59,7 +61,7 @@ function refresh() {
   show('note', !!msg && $('alert').hidden); $('note').textContent = msg;
   show('card', !!selected);
   if (selected) {
-    if (!team.players.has(selected.id)) return select(null);
+    if (!team.list().includes(selected)) return select(null);
     const p = selected, b = me.pos && p.pos ? bearing(me.pos, p.pos) : null;
     $('c-name').textContent = p.name; $('c-sub').textContent = sub(p); $('c-dist').textContent = b == null ? '' : fmtDist(distance(me.pos, p.pos));
     // Pfeil zeigt in Laufrichtung, wenn ein Kompass da ist, sonst passend zur Karte
@@ -71,7 +73,7 @@ function refresh() {
   $('help').lastElementChild.textContent = me.status === 'help' ? 'Hilfe beenden' : 'Brauche Hilfe';
   $('rally').lastElementChild.textContent = me.rally ? 'Sammeln beenden' : 'Sammeln hier';
   $('locate').classList.toggle('on', map.follow);
-  drawTeam(); scale(); map.need(); if (holo.on) { Object.assign(holo, { players: L, rally: r, selected, me }); $('locate').classList.toggle('on', holo.follow); holo.need(); }
+  drawZones(); drawTeam(); scale(); map.need(); if (holo.on) { Object.assign(holo, { players: L, rally: r, selected, me }); $('locate').classList.toggle('on', holo.follow); holo.need(); }
   if (mini.on) {
     Object.assign(mini, { players: L, rally: r, selected, me, areas: map.areas }); mini.need(); const b = selected && me.pos && selected.pos;
     $('t-dist').textContent = b ? fmtDist(distance(me.pos, selected.pos)) : selected ? '–' : 'Alle'; $('t-name').textContent = selected ? [selected.name, sub(selected)].filter(Boolean).join(', ') : L.length ? 'Ganzes Team' : 'Noch niemand da';
@@ -93,11 +95,13 @@ onclick('alert', () => { show('alert', false); if (alertFor?.pos && team.players
 function begin(link, opts) {
   leave(false);
   ({ code } = opts); demo = !!opts.demo;
+  zones = new Zones(); zoneTick = 0; const kept = !demo && local.get('zones'); if (kept?.code === code) zones.merge(kept.m);
   let id = local.get('id'); if (!id) local.set('id', id = Math.random().toString(36).slice(2, 12));
-  me = { id, name: opts.name, watch: !!opts.watch, status: 'ok', pos: null, acc: 0, fixAt: 0, heading: null, rally: null, shown: null };
-  team = new Team(id); net = link; online = false; heardAt = 0; gpsError = '';
-  link.onStatus = s => { online = s; if (s) { heardAt ||= now(); push(true); } refresh(); };
+  me = { id, name: opts.name, watch: !!opts.watch, side: opts.side ? 1 : 0, zone: null, status: 'ok', pos: null, acc: 0, fixAt: 0, heading: null, rally: null, shown: null };
+  team = new Team(id); team.side = me.side; team.all = me.watch; net = link; online = false; heardAt = 0; gpsError = '';
+  link.onStatus = s => { online = s; if (s) { heardAt ||= now(); push(true); sendZones(); } refresh(); };
   link.onPacket = k => {
+    if (k?.k === 'z') return gotZones(k);
     for (const [e, p] of team.ingest(k)) {
       if (e === 'help') alarm(p, `${p.name} braucht Hilfe`);
       if (e === 'hit') say(`${p.name} ist raus (Hit)`);
@@ -112,12 +116,12 @@ function begin(link, opts) {
   if (demo) { map.goto(HOME, 17); map.follow = false; }
   show('start', false); show('game', true); show('side', true); show('demo-box', demo); show('acts', !me.watch); show('b-mini', !me.watch); show('m-mini', !me.watch); show('m-invite', !demo); show('m-maps', !demo); show('osm', !demo);
   document.body.classList.remove('home'); $('m-leave').textContent = demo ? 'Demo beenden' : 'Spiel verlassen';
-  if (!demo) { local.set('session', { code, server: opts.server, name: me.name, watch: me.watch }); if (!me.watch) { startGps(); } else if (areas[0]) map.goto([areas[0].lat, areas[0].lon], 16); }
+  if (!demo) { local.set('session', { code, server: opts.server, name: me.name, watch: me.watch, side: me.side }); if (!me.watch) { startGps(); } else if (areas[0]) map.goto([areas[0].lat, areas[0].lon], 16); }
   link.start().catch(e => { note = 'Verbindung nicht möglich: ' + e.message; refresh(); });
   keepAwake(); refresh();
 }
 function push(force) {
-  if (!net || !me || demo) return;
+  if (!net || !me) return; if (demo) { net.send(packet(me)); return; }
   const t = now(), quiet = t - lastSent.t, far = me.pos && lastSent.pos ? distance(me.pos, lastSent.pos) : 0;
   if (!force && quiet < 3000) return;
   if (!force && quiet < 5000 && far < 3) return;
@@ -133,7 +137,7 @@ function leave(home = true) {
   wake?.release().catch(() => {}); wake = null;
   if (home) { if (!demo) local.set('session', null); homeScreen(); }
 }
-setInterval(() => { if (!team) return; team.sweep(); poll?.(); push(); refresh(); }, 1000);
+setInterval(() => { if (!team) return; team.sweep(); poll?.(); playZones(); push(); refresh(); }, 1000);
 
 function moved() { if (map.follow && me?.pos) { map.goto(me.pos); } if (map.headingUp && me?.heading != null) map.rot = -me.heading * Math.PI / 180; if (map.headingUp && me?.heading != null && holo.on) holo.yaw = me.heading * Math.PI / 180; map.need(); holo.need(); mini.need(); }
 let poll = null, asked = 0;
@@ -171,6 +175,49 @@ function compass() {
 async function keepAwake() { try { if (!wake || wake.released) wake = await navigator.wakeLock?.request('screen'); } catch { /* z. B. Energiesparmodus */ } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && team) { keepAwake(); net.wake(); push(true); } });
 addEventListener('online', () => net?.wake());
+
+// ---------- Ziele ----------
+for (const v of [map, holo, mini]) Object.defineProperties(v, { zones: { get: () => team ? zones : null }, side: { get: () => me?.side ?? 0 } });
+const saveZones = () => { if (!demo && team) local.set('zones', { code, m: zones.msg('') }); };
+function sendZones() { zoneDue = 0; zoneHeard = now() + Math.random() * 1e4; net?.send(zones.msg(me.id)).catch(() => {}); }
+function zonesChanged() { saveZones(); sendZones(); refresh(); }
+const took = z => { say(`${SIDES[z.o]} hat Ziel ${z.n} eingenommen`); navigator.vibrate?.(z.o === me.side ? [60, 60, 60] : 400); };
+function gotZones(k) {
+  const r = zones.merge(k); if (r.changed) saveZones(); if (r.restarted && !demo) say('Neue Runde, alle Ziele sind frei'); r.taken.forEach(took);
+  // Wer etwas verpasst hat, bekommt den Stand. Kurz zufällig warten, damit nicht alle gleichzeitig antworten
+  if (r.behind) zoneDue ||= now() + 300 + Math.random() * 1700; else { zoneDue = 0; zoneHeard = now() + Math.random() * 1e4; }
+  refresh();
+}
+function playZones() {
+  const t = now(), dt = zoneTick ? Math.min(3, (t - zoneTick) / 1000) : 0; zoneTick = t;
+  if ((zoneDue && t > zoneDue) || (zones.items.size && t - zoneHeard > 25000)) sendZones();
+  const ok = me.pos && !me.watch && me.status !== 'hit' && t - me.fixAt < LIVE && me.acc <= Math.max(30, zones.cfg.rad), id = ok ? zones.at(me.pos, me.zone) : null;
+  if (id !== me.zone) { me.zone = id; push(true); }
+  zones.watch([...team.inZones(), ...(id ? [me] : [])]); const z = zones.hold(dt, id, me.side, me.name, t); if (z) { took(z); zonesChanged(); }
+}
+function drawZones() {
+  const L = zones.list(), z = zones.items.get(me.zone), st = zones.state; map.both = me.watch && L.length > 0;
+  show('score', L.length > 0); for (const s of [0, 1]) { $('n' + s).textContent = L.filter(z => z.o === s).length; $('h' + s).textContent = clock(zones.score(s)); $('z-' + s).ariaPressed = String(me.side === s); }
+  $('score').ariaLabel = `Ziele: Blau ${$('n0').textContent}, Gelb ${$('n1').textContent}`;
+  const left = Math.max(0, Math.ceil(zones.cfg.sec - zones.held)); show('cap', !!z); document.body.classList.toggle('cap', !!z);
+  if (z) { $('cap-n').textContent = z.n; $('cap-t').textContent = st === 'split' ? 'Umkämpft! Beide Seiten sind im Ziel' : st === 'mine' ? 'Ziel gehört euch' : `Ihr nehmt das Ziel ein, noch ${left} s`; $('cap-bar').firstChild.style.transform = `scaleX(${st === 'mine' ? 1 : zones.held / zones.cfg.sec})`; }
+  if (!$('d-zones').open) return;
+  show('z-side', !me.watch); $('z-add').disabled = L.length >= MAX;
+  // Nur bei Änderungen neu aufbauen, sonst geht ein Fingertipp ins Leere
+  const key = JSON.stringify(L.map(z => [z.id, z.o, z.by, zones.split.has(z.id), me.pos && Math.round(distance(me.pos, z.pos) / 5)])); if (key === zoneKey && $('zones').children.length) return; zoneKey = key;
+  $('zones').replaceChildren(...(L.length ? L.map(z => li(`Ziel ${z.n}`, [zones.split.has(z.id) ? 'Umkämpft' : z.o < 0 ? 'Frei' : SIDES[z.o] + (z.by ? `, eingenommen von ${z.by}` : '')].join(''), null, [['Löschen', () => { zones.remove(z); zonesChanged(); }]], me.pos ? fmtDist(distance(me.pos, z.pos)) : '')) : [li('Noch keine Ziele', 'Setz das erste auf der Karte.')]));
+}
+const tuned = () => { $('o-zrad').textContent = $('r-zrad').value + ' m Radius'; $('o-zsec').textContent = $('r-zsec').value + ' s'; };
+function openZones() { closeHolo(); $('d-menu').close(); $('r-zrad').value = zones.cfg.rad; $('r-zsec').value = zones.cfg.sec; tuned(); calmDown(); if (!$('d-zones').open) $('d-zones').showModal(); refresh(); }
+onclick('m-zones', openZones); onclick('score', openZones);
+for (const [id, key] of [['r-zrad', 'rad'], ['r-zsec', 'sec']]) { $(id).addEventListener('input', tuned); $(id).addEventListener('change', () => { zones.tune({ [key]: +$(id).value }); zonesChanged(); }); }
+for (const s of [0, 1]) onclick('z-' + s, () => { if (me.side === s) return; me.side = team.side = s; me.rally = null; me.zone = null; select(null); show('alert', false); if (!demo) local.set('session', { ...local.get('session'), side: s }); push(true); say(`Du spielst jetzt für ${SIDES[s]}`); });
+onclick('z-add', () => {
+  $('d-zones').close(); if (me.pos) map.goto(me.pos, Math.max(map.z, 17));
+  pick(`Schieb die Karte, bis das Fadenkreuz auf dem Ziel liegt.`, pos => { const z = zones.add(pos); endPick(false); if (z) { zonesChanged(); say(`Ziel ${z.n} gesetzt`); } openZones(); }, { gps: !demo, label: 'Ziel setzen', back: openZones });
+});
+let sure; const calmDown = () => { clearTimeout(sure); sure = 0; $('z-new').textContent = 'Neue Runde starten'; $('z-new').className = ''; };
+onclick('z-new', () => { if (!sure) { $('z-new').textContent = 'Wirklich? Setzt alle Ziele und Zeiten zurück'; $('z-new').className = 'warn'; sure = setTimeout(calmDown, 4000); return; } calmDown(); zones.restart(); zonesChanged(); say('Neue Runde, alle Ziele sind frei'); });
 
 // ---------- Tasten ----------
 const status = s => { me.status = me.status === s ? 'ok' : s; navigator.vibrate?.(40); push(true); refresh(); };
@@ -246,16 +293,18 @@ function who() { const n = $('name').value.trim(); if (!n) { $('name').focus(); 
 function join(inv, w) { compass(); playView(); begin(new CellNet(inv.code, inv.server), { ...inv, ...w }); }
 $('f-start').addEventListener('submit', e => e.preventDefault());
 onclick('b-new', () => { const w = who(); if (!w) return; join({ code: newCode(), server: local.get('server') }, w); invite(); });
-onclick('b-resume', () => { const s = local.get('session'), w = who(); if (w) join(s, { ...w, watch: s.watch }); });
+onclick('b-resume', () => { const s = local.get('session'), w = who(); if (w) join(s, { ...w, watch: s.watch, side: s.side }); });
 onclick('b-join', () => { if (who()) { $('e-join').textContent = ''; $('d-join').showModal(); } });
 onclick('b-demo', startDemo);
 function startDemo() { playView(); const n = new SimNet(); begin(n, { name: local.get('name', '') || 'Du', demo: true, code: '' }); $('r-count').value = n.count; $('r-signal').value = n.signal; $('o-count').textContent = n.count; $('o-signal').textContent = n.signal + ' %'; }
-const link = () => makeInvite(location.href, code, local.get('session')?.server);
-function invite() {
+const link = () => makeInvite(location.href, code, local.get('session')?.server, inviteSide);
+for (const s of [0, 1]) onclick('i-' + s, () => invite(s));
+function invite(side = me.side) {
+  inviteSide = side; for (const s of [0, 1]) { $('i-' + s).ariaPressed = String(s === side); $('i-' + s).textContent = `${s === me.side ? 'Mein Team' : 'Gegner'} (${SIDES[s]})`; }
   const q = window.qrcode(0, 'M'); q.addData(link()); q.make();
   const n = q.getModuleCount(), c = $('qr'), g = c.getContext('2d'); c.width = c.height = (n + 8) * 8; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.width); g.fillStyle = '#000';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + 4) * 8, (y + 4) * 8, 8, 8);
-  $('code').textContent = showCode(code); $('b-share').textContent = 'Einladungslink teilen'; $('d-invite').showModal();
+  $('code').textContent = showCode(code); $('b-share').textContent = 'Einladungslink teilen'; if (!$('d-invite').open) $('d-invite').showModal();
 }
 onclick('m-invite', () => { $('d-menu').close(); invite(); });
 onclick('b-share', async () => {
@@ -312,11 +361,11 @@ $('f-search').addEventListener('submit', async e => {
   } catch { $('load').textContent = 'Suche nicht erreichbar. Prüf deine Internetverbindung.'; }
 });
 let picking = null;
-function pick(text, ok, { gps = false, label = 'Punkt setzen', plan = null } = {}) { // Karte unter dem Fadenkreuz verschieben
-  picking = { ok, view: picking?.view || { cy: map.cy, follow: map.follow, up: map.headingUp } }; map.follow = false; map.headingUp = false; map.cy = .42; map.planOnly = plan; if (plan) map.rot = 0;
+function pick(text, ok, { gps = false, label = 'Punkt setzen', plan = null, back = null } = {}) { // Karte unter dem Fadenkreuz verschieben
+  picking = { ok, back, view: picking?.view || { cy: map.cy, follow: map.follow, up: map.headingUp } }; map.follow = false; map.headingUp = false; map.cy = .42; map.planOnly = plan; if (plan) map.rot = 0;
   if ($('d-maps').open) $('d-maps').close(); show('game', false); show('side', false); show('osm', !plan); show('pick', true); $('p-text').textContent = text; $('p-ok').textContent = label; show('p-gps', gps); map.need();
 }
-function endPick(back = true) { const v = picking.view; picking = null; map.planOnly = null; map.cy = v.cy; map.headingUp = v.up; show('pick', false); if (team) { show('game', true); show('side', true); map.follow = v.follow; } show('osm', true); map.need(); if (back) openMaps(); }
+function endPick(back = true) { const v = picking.view, home = picking.back || openMaps; picking = null; map.planOnly = null; map.cy = v.cy; map.headingUp = v.up; show('pick', false); if (team) { show('game', true); show('side', true); map.follow = v.follow; } show('osm', true); map.need(); if (back) home(); }
 onclick('p-no', () => endPick()); onclick('p-ok', () => picking.ok(map.center));
 onclick('p-gps', () => { const f = picking.ok; $('p-gps').disabled = true; navigator.geolocation.getCurrentPosition(p => { $('p-gps').disabled = false; if (picking?.ok === f) f([p.coords.latitude, p.coords.longitude]); }, () => { $('p-gps').disabled = false; $('p-text').textContent = 'Keine Position bekommen. Schieb die Karte von Hand unter das Fadenkreuz.'; }, { enableHighAccuracy: true, timeout: 20000 }); });
 function choose() { pick('Schieb die Mitte eures Geländes unter das Fadenkreuz.', () => { endPick(); }, { label: 'Passt so' }); }
@@ -370,6 +419,6 @@ else {
     if (team && !demo) { areas.forEach(a => map.addArea(a)); map.plans = plans; map.need(); }
   })();
   const inv = readInvite(location.hash ? location.href : '');
-  if (inv) { history.replaceState(null, '', location.pathname + location.search); $('i-code').value = makeInvite(location.href, inv.code, inv.server); $('lead').textContent = 'Du bist eingeladen. Gib deinen Rufnamen ein und tippe auf „Beitreten“.'; show('b-resume', false); }
+  if (inv) { history.replaceState(null, '', location.pathname + location.search); $('i-code').value = makeInvite(location.href, inv.code, inv.server, inv.side); $('lead').textContent = 'Du bist eingeladen. Gib deinen Rufnamen ein und tippe auf „Beitreten“.'; show('b-resume', false); }
   navigator.serviceWorker?.register('sw.js').catch(() => {});
 }

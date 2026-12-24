@@ -1,5 +1,6 @@
 import { toNorm, fromNorm, metersPerNorm, mul, apply, invert, meshLinks, fmtDist, fmtAge } from './geo.js';
 import { LIVE } from './team.js';
+import { paintZone, badge } from './zones.js';
 // Farben nach dem Vorbild von Orientierungslauf-Karten: Violett ist dort der Aufdruck auf der Karte
 const DAY = {
   paper: '#f4ecd6', forest: '#a9cf97', scrub: '#c9dc9c', grass: '#fbdf8c', farm: '#fbeab4', water: '#7cc4e8', sand: '#efdcae',
@@ -195,8 +196,12 @@ export class GeoMap {
     if (me) me.s = glide(me, me.pos);
     // Mesh-Linien nur zwischen Spielern mit frischer Position
     const live = nodes.filter(p => now - p.fixAt < LIVE).concat(me && !me.watch && now - me.fixAt < LIVE ? me : []);
-    const links = meshLinks(live.map(p => p.pos));
+    const links = meshLinks(live.map(p => p.pos), live.map(p => p.side || 0));
     const boxes = [];
+    for (const z of this.zones?.list() || []) {
+      const [x, y] = apply(M, ...toNorm(...z.pos)), r = Math.max(9, this.zones.cfg.rad * this.pxPerM), c = new Path2D(); if (x < -r || y < -r || x > this.w + r || y > this.h + r) continue;
+      c.arc(x, y, r, 0, 7); const look = this.night ? 'night' : 'paper', b = r > 34 ? y - r : y; paintZone(g, c, x, y, r, z, this.side, look, this.zones.split.has(z.id)); badge(g, x, b, z, this.side, look); boxes.push([x - 16, b - 16, x + 16, b + 16]);
+    }
     for (const [i, j, d] of links) {
       const a = live[i].s, b = live[j].s, w = clamp(5 - d / 45, 1.4, 5);
       g.lineCap = 'round'; g.strokeStyle = C.halo; g.globalAlpha = .75; g.lineWidth = w + 3; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
@@ -235,7 +240,7 @@ export class GeoMap {
   drawPlayer(p, now, C, boxes, me) {
     const g = this.g, [x, y] = p.s, age = now - p.fixAt, live = age < LIVE;
     if (x < -40 || y < -40 || x > this.w + 40 || y > this.h + 40) return;
-    const col = p.status === 'help' ? C.help : C.mesh;
+    const col = p.status === 'help' ? C.help : this.both && p.side ? (this.night ? '#ffb3a6' : '#8a6500') : this.both ? (this.night ? C.mesh : '#1f56b3') : C.mesh;
     g.globalAlpha = live ? 1 : clamp(1 - (age - LIVE) / 240000, .5, .85);
     if (p === this.selected) { g.strokeStyle = C.ink; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 20, 0, 7); g.stroke(); }
     if (live && p.heading != null && p.status !== 'hit') {

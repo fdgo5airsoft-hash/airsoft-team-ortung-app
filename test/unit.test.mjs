@@ -6,6 +6,7 @@ import * as c from '../app/js/crypto.js';
 import { parseOsm } from '../app/js/osm.js';
 import { ringFor } from '../app/js/geo.js';
 import { makeRelief, heightAt } from '../app/js/relief.js';
+import { Zones } from '../app/js/zones.js';
 import { Team, packet, LIVE } from '../app/js/team.js';
 
 test('Projektion ist umkehrbar', () => {
@@ -98,6 +99,32 @@ test('Team: neuester Sammelpunkt gilt', () => {
   const t = new Team('a'), r = { pos: [51, 10], at: 50 };
   t.ingest({ ...packet({ ...me, rally: r }), t: 1 });
   assert.equal(t.rally(null).by, 'Bo'); assert.equal(t.rally({ pos: [52, 10], at: 60 }).at, 60);
+});
+test('Seiten: Gegner bleiben unsichtbar, zählen aber in Zielen', () => {
+  const t = new Team('a'), k = { ...packet({ ...me, side: 1, zone: 'z1' }), t: 5, s: 'help' };
+  assert.deepEqual(t.ingest(k), []); assert.equal(t.list().length, 0); assert.equal(t.players.get('b').pos, null); assert.equal(t.inZones().length, 1);
+  t.ingest({ ...k, t: 6, s: 'hit' }); assert.equal(t.inZones().length, 0);
+  const o = new Team('o'); o.all = true; o.ingest(k); assert.equal(o.list().length, 1);
+  assert.equal(c.readInvite(c.makeInvite('https://x.de/', c.newCode(), null, 1)).side, 1);
+});
+test('Ziele: einnehmen, umkämpft, Haltezeit', () => {
+  const Z = new Zones(), z = Z.add([51, 10], 0); Z.tune({ sec: 10 });
+  assert.equal(Z.at([51, 10]), z.id); const edge = g.offset([51, 10], 28, 0); assert.equal(Z.at(edge), null); assert.equal(Z.at(edge, z.id), z.id);
+  Z.watch([{ side: 0, zone: z.id }]); assert.equal(Z.hold(6, z.id, 0, 'A', 6000), null);
+  Z.watch([{ side: 0, zone: z.id }, { side: 1, zone: z.id }]); assert.equal(Z.hold(6, z.id, 0, 'A', 12000), null); assert.equal(Z.state, 'split');
+  Z.watch([{ side: 0, zone: z.id }]); assert.equal(Z.hold(5, z.id, 0, 'A', 17000), z); assert.equal(z.o, 0);
+  Z.capture(z, 1, 'B', 27000); assert.equal(Z.score(0, 40000), 10000); assert.equal(Z.score(1, 40000), 13000);
+  Z.hold(5, z.id, 0, 'A', 1); Z.hold(1, null, 0, 'A', 1); Z.hold(6, z.id, 0, 'A', 1); assert.equal(z.o, 1); // Verlassen setzt zurück
+});
+test('Ziele: alle Handys enden beim selben Stand, egal in welcher Reihenfolge', () => {
+  for (let run = 0; run < 200; run++) {
+    const P = [0, 1, 2].map(() => new Zones()), msgs = []; P[0].add([51, 10], 1); P[0].add([51.01, 10], 1); P.forEach(p => p.merge(P[0].msg('')));
+    for (let i = 0; i < 12; i++) { const p = P[Math.random() * 3 | 0], L = p.list(), z = L[Math.random() * L.length | 0], a = Math.random(); if (a < .1) p.restart(100 + i); else if (a < .2 && z) p.remove(z); else if (a < .3) p.add([51, 10.01], i); else if (z) p.capture(z, i % 2, 'x', 100 + i); msgs.push(JSON.parse(JSON.stringify(p.msg('')))); if (Math.random() < .4) P[Math.random() * 3 | 0].merge(msgs[Math.random() * msgs.length | 0]); }
+    for (let k = 0; k < 3; k++) for (const a of P) for (const b of P) if (a !== b) a.merge(JSON.parse(JSON.stringify(b.msg(''))));
+    const S = P.map(p => JSON.stringify([p.cfg, p.msg('').z.sort()])); assert.equal(S[0], S[1]); assert.equal(S[1], S[2]);
+    assert.ok(!P[0].merge(P[1].msg('')).behind);
+  }
+  const Z = new Zones(); for (const bad of [null, {}, { c: [], z: [] }, { c: [0, 1, 25, 30, 0], z: [null, ['x'], ['a b', 'A', 51, 10, 0, 0, 1, 0, 0, 0, 0, '']] }]) Z.merge(bad); assert.equal(Z.items.size, 0);
 });
 test('Service Worker speichert jede App-Datei', () => {
   const sw = readFileSync(new URL('../app/sw.js', import.meta.url), 'utf8');

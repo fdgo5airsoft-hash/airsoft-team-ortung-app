@@ -45,11 +45,11 @@ export function fitAffine(src, dst) {
   return mul(T, invert(S));
 }
 // Mesh: verbinde zwei Spieler, wenn kein dritter beiden näher ist. Immer zusammenhängend, nie ein Knäuel.
-export function meshLinks(pos) {
+export function meshLinks(pos, side) { // side: nur innerhalb derselben Seite verbinden
   const n = pos.length, d = pos.map(a => pos.map(b => distance(a, b))), out = [];
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-    let ok = true;
-    for (let k = 0; k < n && ok; k++) if (k !== i && k !== j && Math.max(d[i][k], d[k][j]) < d[i][j]) ok = false;
+    let ok = !side || side[i] === side[j];
+    for (let k = 0; k < n && ok; k++) if ((!side || side[k] === side[i]) && k !== i && k !== j && Math.max(d[i][k], d[k][j]) < d[i][j]) ok = false;
     if (ok) out.push([i, j, d[i][j]]);
   }
   return out;

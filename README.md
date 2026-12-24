@@ -25,6 +25,7 @@ Vor dem Spieltag einmal mit Internet öffnen und unter „Karte vorbereiten“ d
 - Wer den Teamcode hat, sieht das Team. Pro Spiel ein neues Spiel erstellen.
 - Mesh-Linien zeigen, wer live und in der Nähe ist. Sie sind keine Funkverbindungen.
 - Die Minimap (runder Knopf rechts) zeigt das Team in Blickrichtung. Mit den Pfeiltasten wechselst du, wen du verfolgst.
+- Ziele zum Einnehmen: Menü, „Ziele und Seiten“. Blau und Gelb treten an, gezählt wird die Haltezeit. Gegner lädst du über „Mitspieler einladen“, „Gegner“ ein.
 - Das 3D-Hologramm nutzt Höhendaten der freien „Terrain Tiles“ (AWS Open Data; u. a. Copernicus EU-DEM, USGS). Sie werden mit dem Gelände offline gespeichert.
 - Kartendaten: © OpenStreetMap-Mitwirkende, ODbL.
 

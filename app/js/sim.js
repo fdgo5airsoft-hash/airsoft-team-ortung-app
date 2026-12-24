@@ -1,6 +1,7 @@
 import { offset } from './geo.js';
 import { packet } from './team.js';
 import { makeRelief } from './relief.js';
+import { Zones } from './zones.js';
 export const HOME = [51.62, 9.62];
 const NAMES = ['Falke', 'Mika', 'Dachs', 'Jule', 'Specht', 'Orkan', 'Toni', 'Biber', 'Ronja', 'Luchs', 'Keks', 'Nils', 'Uhu', 'Sam', 'Fuchs', 'Lotte', 'Bär', 'Pixel', 'Milan', 'Otter'];
 const smooth = (p, closed, n = 3) => { // Ecken abrunden (Chaikin)
@@ -35,13 +36,16 @@ export function demoArea() { // erfundenes Spielfeld im selben Format wie echte 
   } };
 }
 const inField = () => { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()); return [r * 260 * Math.cos(a) - 10, r * 220 * Math.sin(a) - 10]; };
+const ZP = [[30, 8], [230, 180], [-205, -195]]; // Ziele der Demo
 const rnd = (a, b) => a + Math.random() * (b - a);
 export class SimNet {
-  count = 8; signal = 85; walkers = [];
+  count = 8; signal = 85; walkers = []; foes = []; me = { g: 0, z: null, s: 'ok' };
   async start() {
-    this.self = this.make(-1); this.self.at = [-20, -60]; this.self.to = [70, 60];
+    this.self = this.make(-1); this.self.at = [2, -32]; this.self.to = [34, 24];
+    this.zones = new Zones(); this.zones.tune({ rad: 25, sec: 10 }); this.timers = {}; ZP.forEach(p => this.zones.add(offset(HOME, ...p))); const Z = this.zones.list(); this.zones.capture(Z[1], 1, 'Gegner'); this.zones.capture(Z[2], 0, 'Biber');
+    this.foes = [0, 1, 2, 3].map(i => ({ ...this.make(20 + i), foe: 1, at: [ZP[1][0] + rnd(-30, 30), ZP[1][1] + rnd(-30, 30)] }));
     this.fill(); this.walkers[2] && (this.walkers[2].hitUntil = 14);
-    this.time = 0; this.step(.01); this.walkers.forEach(w => this.emit(w));
+    this.time = 0; this.step(.01); this.walkers.concat(this.foes).forEach(w => this.emit(w)); this.onPacket?.(this.zones.msg('sim'));
     this.timer = setInterval(() => this.step(.5), 500); this.onStatus?.(true);
   }
   make(i) { const at = i < 4 ? [rnd(-90, 130), rnd(-110, 110)] : inField(); return { i, at, to: inField(), v: rnd(.9, 1.7), next: rnd(0, 3), wait: 0, drop: 0, t: 0, status: 'ok' }; }
@@ -52,13 +56,14 @@ export class SimNet {
   move(w, dt) {
     if (w.wait > 0) { w.wait -= dt; return; }
     const dx = w.to[0] - w.at[0], dy = w.to[1] - w.at[1], d = Math.hypot(dx, dy);
-    if (d < 4) { w.to = inField(); w.wait = rnd(1, 7); return; }
+    if (d < 4) { const z = ZP[Math.random() * 3 | 0]; w.to = Math.random() < (w.foe ? .7 : .3) ? [z[0] + rnd(-12, 12), z[1] + rnd(-12, 12)] : inField(); w.wait = rnd(1, 7); return; }
     w.heading = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; w.at[0] += dx / d * w.v * dt; w.at[1] += dy / d * w.v * dt;
   }
   step(dt) {
     this.time += dt; this.fill(); this.move(this.self, dt);
     this.onSelf?.(offset(HOME, ...this.self.at), this.self.heading ?? 45);
-    for (const w of this.walkers) {
+    this.play(dt);
+    for (const w of this.walkers.concat(this.foes)) {
       if (w.status !== 'hit') this.move(w, dt);
       const T = this.time;
       if (w.hitUntil > T) w.status = 'hit'; else if (w.helpUntil > T) w.status = 'help'; else { w.status = 'ok'; const r = Math.random() / dt; if (r < .006) w.hitUntil = T + 22; else if (r < .0085) w.helpUntil = T + 25; }
@@ -66,10 +71,19 @@ export class SimNet {
       if ((w.next -= dt) <= 0) { w.next = rnd(2.5, 4); if (w.drop <= 0 && Math.random() * 100 < this.signal + 10) this.emit(w); }
     }
   }
-  emit(w) { this.onPacket?.(packet({ id: 'sim' + w.i, name: NAMES[w.i % 20], status: w.status, pos: offset(HOME, ...w.at), acc: 5, fixAt: Date.now(), heading: w.heading, rally: null })); }
+  play(dt) { // Ziele: die Simulation spielt die Handys der anderen
+    const all = this.walkers.concat(this.foes), my = this.me.g, sideOf = w => w.foe ? 1 : 0;
+    for (const w of all) w.zone = w.status === 'hit' ? null : this.zones.at(offset(HOME, ...w.at), w.zone);
+    for (const z of this.zones.list()) {
+      const bots = [0, 1].map(s => all.filter(w => w.zone === z.id && sideOf(w) === s)), here = [0, 1].map(s => bots[s].length || (this.me.z === z.id && this.me.s !== 'hit' && my === s)), s = here[0] && !here[1] ? 0 : here[1] && !here[0] ? 1 : -1;
+      if (s < 0 && !here[0]) this.timers[z.id] = 0; if (s < 0 || z.o === s || !bots[s].length) { if (z.o === s) this.timers[z.id] = 0; continue; }
+      if ((this.timers[z.id] = (this.timers[z.id] || 0) + dt) >= this.zones.cfg.sec) { this.timers[z.id] = 0; this.zones.capture(z, s, s ? 'Gegner' : NAMES[bots[0][0].i % 20]); this.onPacket?.(this.zones.msg('sim')); }
+    }
+  }
+  emit(w) { this.onPacket?.(packet({ id: 'sim' + w.i, side: w.foe ? 1 : 0, zone: w.zone, name: w.foe ? 'Gegner ' + (w.i - 19) : NAMES[w.i % 20], status: w.status, pos: offset(HOME, ...w.at), acc: 5, fixAt: Date.now(), heading: w.heading, rally: null })); }
   trigger(s) { const w = this.walkers.find(w => w.status === 'ok'); if (w) { w[s + 'Until'] = this.time + 25; w.status = s; w.drop = 0; this.emit(w); } }
   get online() { return true; }
-  async send() { return true; }
+  async send(k) { if (k.k === 'z') this.zones?.merge(k); else if (!k.bye) this.me = k; return true; }
   wake() {}
   stop() { clearInterval(this.timer); }
 }

@@ -1,6 +1,7 @@
 // Minimap: runde Karte in Blickrichtung. Der verfolgte Mitspieler ist hell, wer außerhalb ist, steht als Pfeil am Rand.
 import { toNorm, metersPerNorm, meshLinks, distance, fmtDist, ringFor } from './geo.js';
 import { LIVE } from './team.js';
+import { paintZone, badge } from './zones.js';
 const DAY = { bg: '#050706', dial: '#0d1210', ring: '#7d8a83', cone: '#ffffff', ink: '#f4f7f5', dim: '#a9b5af', mesh: '#ff5fd2', help: '#ff7a45', aim: '#ffffff', north: '#ff4d3d',
   fill: { forest: '#13211a', grass: '#18251a', farm: '#171c14', sand: '#211f17', water: '#0f2836', settle: '#191b1a', pitch: '#1c2a20' }, line: '#3c4a43', build: '#56655e' };
 const NIGHT = { bg: '#040000', dial: '#0c0302', ring: '#7a2018', cone: '#ff5a45', ink: '#ff6a55', dim: '#c53b2c', mesh: '#d42c1c', help: '#ff8a70', aim: '#ffb3a6', north: '#ff6a55',
@@ -32,9 +33,9 @@ export class Mini {
   }
   draw(t) {
     const g = this.g, C = this.C = this.night ? NIGHT : DAY, dt = Math.min(100, t - (this.lt || t)); this.lt = t; let busy = false;
-    const { cx, cy, r } = this, inner = r - 34, now = Date.now(), me = this.me, soft = ms => calm.matches ? 1 : 1 - Math.exp(-dt / ms); this.hits = [];
+    const { cx, cy } = this, R = this.r, r = R - clamp(R * .075, 9, 18), inner = r - 34, now = Date.now(), me = this.me, soft = ms => calm.matches ? 1 : 1 - Math.exp(-dt / ms); this.hits = [];
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.fillStyle = C.bg; g.fillRect(0, 0, this.w, this.h);
-    g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = C.dial; g.fill();
+    this.watchCase(cx, cy, R, r); g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = C.dial; g.fill();
     if (!me?.pos) { this.text('Noch kein GPS', cx, cy - 12, 20, 800, C.ink); this.text('Am besten unter freiem Himmel', cx, cy + 14, 15, 600, C.dim); return; }
     // Blickrichtung ist oben. Ohne Kompass bleibt Norden oben
     const want = me.heading == null ? 0 : -me.heading * TAU / 360, off = ((want - this.rot + Math.PI) % TAU + TAU) % TAU - Math.PI;
@@ -62,12 +63,22 @@ export class Mini {
       g.font = `700 ${size}px Overpass, system-ui, sans-serif`; const w = g.measureText(str).width + 6, B = [x - w / 2, y - size * .6, x + w / 2, y + size * .6];
       const free = B[0] > 2 && B[2] < this.w - 2 && boxes.every(q => B[0] > q[2] || B[2] < q[0] || B[1] > q[3] || B[3] < q[1]); if (!free && !must) return false; boxes.push(B); this.text(str, x, y, size, 700, col); return true;
     };
+    for (let i = 0; i < 72; i++) { // Kompassring dreht sich mit
+      const a = this.rot + i / 72 * TAU, big = i % 6 === 0; if (i % 18 === 0) { if (i) { const w = ['N', 'O', 'S', 'W'][i / 18], x = cx + Math.cos(a - TAU / 4) * (r - 13), y = cy + Math.sin(a - TAU / 4) * (r - 13); this.text(w, x, y, 13, 700, C.dim); } continue; }
+      g.strokeStyle = C.ring; g.globalAlpha = big ? .9 : .4; g.lineWidth = big ? 2 : 1.2; g.beginPath(); g.moveTo(cx + Math.cos(a) * (r - 2), cy + Math.sin(a) * (r - 2)); g.lineTo(cx + Math.cos(a) * (r - (big ? 10 : 6)), cy + Math.sin(a) * (r - (big ? 10 : 6))); g.stroke(); g.globalAlpha = 1;
+    }
     // Norden wandert am Rand mit, die feste Marke oben ist die eigene Blickrichtung
     { const a = this.rot - TAU / 4, x = cx + Math.cos(a) * (r - 13), y = cy + Math.sin(a) * (r - 13); this.text('N', x, y, 18, 850, C.north); boxes.push([x - 10, y - 10, x + 10, y + 10]); }
     for (const h of P) {
       const n = toNorm(...h.p.pos); let q = h.p.mini; if (!q || calm.matches || Math.hypot(q[0] - n[0], q[1] - n[1]) * k > 150) q = n; else { const z = soft(350); q = [q[0] + (n[0] - q[0]) * z, q[1] + (n[1] - q[1]) * z]; if (Math.hypot(q[0] - n[0], q[1] - n[1]) * k > .3) busy = true; } h.p.mini = q;
       const [x, y] = put(q), d = Math.hypot(x, y); h.a = Math.atan2(y, x); h.out = d > inner + 1; const e = h.out ? r - 15 : d; h.x = cx + Math.cos(h.a) * e; h.y = cy + Math.sin(h.a) * e; h.rx = cx + x; h.ry = cy + y;
       this.hits.push(h); boxes.push([h.x - 13, h.y - 13, h.x + 13, h.y + 13]);
+    }
+    for (const z of this.zones?.list() || []) {
+      const [x, y] = put(toNorm(...z.pos)), d = Math.hypot(x, y), rr = this.zones.cfg.rad * px, look = this.night ? 'night' : 'dark'; let bx = cx + x, by = cy + y;
+      if (d - rr < r) { const p = new Path2D(); p.arc(cx + x, cy + y, rr, 0, TAU); g.save(); g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.clip(); paintZone(g, p, cx + x, cy + y, rr, z, this.side, look, this.zones.split.has(z.id)); g.restore(); }
+      if (d > inner - 6) { bx = cx + x / d * (r - 15); by = cy + y / d * (r - 15); } else if (rr > 30) by -= rr; badge(g, bx, by, z, this.side, look, 10); boxes.push([bx - 12, by - 12, bx + 12, by + 12]);
+      if (d > inner - 6 && !this.selected) label(fmtDist(d / px), cx + x / d * (r - 44), cy + y / d * (r - 44), 13, C.dim);
     }
     boxes.push([cx - 15, cy - 15, cx + 15, cy + 15]);
     // Reichweite am Ring: dort, wo gerade niemand steht
@@ -92,6 +103,11 @@ export class Mini {
     g.closePath(); g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = C.bg; g.stroke(); g.fillStyle = me.status === 'help' ? C.help : me.status === 'hit' ? C.bg : C.ink; g.fill();
     if (me.status === 'hit') { g.lineWidth = 2.5; g.strokeStyle = C.ink; g.stroke(); label('Du bist raus', cx, cy + 30, 15, C.ink, true); }
     if (busy) this.need();
+  }
+  watchCase(x, y, R, r) { // Uhrengehäuse: gebürstetes Metall, nachts nur eine dunkle Fassung
+    const g = this.g; g.beginPath(); g.arc(x, y, R, 0, TAU);
+    if (this.night) g.fillStyle = '#1d0705'; else { const q = g.createConicGradient ? g.createConicGradient(.6, x, y) : g.createLinearGradient(x - R, y - R, x + R, y + R); [['#6d7470', 0], ['#e9eeeb', .12], ['#7b827e', .25], ['#3b413e', .4], ['#b9c0bc', .55], ['#f3f6f4', .63], ['#59605c', .8], ['#6d7470', 1]].forEach(([c, s]) => q.addColorStop(s, c)); g.fillStyle = q; }
+    g.fill(); g.lineWidth = 1.5; g.strokeStyle = this.night ? '#4a120d' : '#1b1f1d'; g.stroke(); g.beginPath(); g.arc(x, y, r + 3, 0, TAU); g.fillStyle = '#000'; g.fill();
   }
   mark(h, top, C) {
     const g = this.g, { x, y, p } = h, hit = p.status === 'hit', sos = p.status === 'help', col = top ? C.aim : sos ? C.help : C.mesh; g.globalAlpha = h.fresh ? 1 : .65;
