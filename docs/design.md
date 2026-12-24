@@ -13,6 +13,7 @@
 - `team.js` Zustand aller Spieler. Jedes Paket enthält den ganzen Zustand, verlorene Pakete schaden deshalb nicht.
 - `osm.js` Geländedaten laden und in Flächen/Linien zerlegen
 - `relief.js` Geländehöhen, `holo.js` drehbares 3D-Hologramm (WebGL2)
+- `mini.js` runde Minimap in Blickrichtung mit Verfolgen eines Mitspielers
 - `map.js` Canvas-Karte, `store.js` Offline-Speicher, `app.js` Oberfläche
 
 **Entscheidungen**

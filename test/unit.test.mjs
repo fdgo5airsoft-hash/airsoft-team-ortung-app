@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import * as g from '../app/js/geo.js';
 import * as c from '../app/js/crypto.js';
 import { parseOsm } from '../app/js/osm.js';
+import { ringFor } from '../app/js/geo.js';
 import { makeRelief, heightAt } from '../app/js/relief.js';
 import { Team, packet, LIVE } from '../app/js/team.js';
 
@@ -70,6 +71,10 @@ test('Teamcode: Tippvarianten und Einladung', () => {
   assert.equal(c.cleanCode('ABC'), null); assert.equal(c.readInvite('https://x.de/'), null);
   const k = c.newCode(), s = 'wss://u:p@host:8884/mqtt';
   assert.deepEqual(c.readInvite(c.makeInvite('https://x.de/', k, s)), { code: k, server: s });
+});
+test('Minimap: Reichweite folgt dem Verfolgten und flattert nicht', () => {
+  assert.equal(ringFor([10, 40, 80, 900], undefined), 100); assert.equal(ringFor([10, 40, 80, 900], 900), 1000); assert.equal(ringFor([], undefined), 50);
+  assert.equal(ringFor([], 90, 150), 150); assert.equal(ringFor([], 70, 150), 100); assert.equal(ringFor([], 99999), 50000);
 });
 test('Relief: Höhe zwischen Rasterpunkten und am Rand', () => {
   const r = makeRelief(100, (x, y) => 50 + x * .1 + y * .2, 21);

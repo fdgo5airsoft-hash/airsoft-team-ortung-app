@@ -24,6 +24,7 @@ Vor dem Spieltag einmal mit Internet öffnen und unter „Karte vorbereiten“ d
 - Positionen gehen Ende-zu-Ende-verschlüsselt über zwei kostenlose öffentliche MQTT-Relays (EMQX, HiveMQ). Diese sind Testdienste ohne Garantie. Betreiber sehen keine Inhalte, aber IP-Adressen und dass gesendet wird. Ein eigenes Relay lässt sich unter „Karte und Feldplan“ eintragen, z. B. ein kostenloser HiveMQ-Cloud-Tarif: `wss://name:passwort@adresse:8884/mqtt`.
 - Wer den Teamcode hat, sieht das Team. Pro Spiel ein neues Spiel erstellen.
 - Mesh-Linien zeigen, wer live und in der Nähe ist. Sie sind keine Funkverbindungen.
+- Die Minimap (runder Knopf rechts) zeigt das Team in Blickrichtung. Mit den Pfeiltasten wechselst du, wen du verfolgst.
 - Das 3D-Hologramm nutzt Höhendaten der freien „Terrain Tiles“ (AWS Open Data; u. a. Copernicus EU-DEM, USGS). Sie werden mit dem Gelände offline gespeichert.
 - Kartendaten: © OpenStreetMap-Mitwirkende, ODbL.
 

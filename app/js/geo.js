@@ -60,3 +60,8 @@ export const fmtAge = ms => {
   return s < 60 ? `vor ${s} s` : s < 3600 ? `vor ${Math.floor(s / 60)} min` : `vor ${Math.floor(s / 3600)} h`;
 };
 export const fmtDir = b => ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'][Math.round(b / 45) % 8];
+// Reichweite der Minimap: der Verfolgte muss draufpassen, sonst gut zwei Drittel des Teams. Verkleinert erst mit etwas Abstand, damit sie nicht flattert.
+export function ringFor(dists, tracked, last = 0) {
+  const s = [...dists].sort((a, b) => a - b), need = (tracked ?? s[Math.ceil(s.length * .7) - 1] ?? 40) * 1.08, S = [25, 50, 100, 150, 250, 500, 1000, 2000, 5000, 10000, 20000], r = S.find(v => v >= need) ?? 50000;
+  return last > r && need > r * .8 && S[S.indexOf(r) + 1] === last ? last : r;
+}

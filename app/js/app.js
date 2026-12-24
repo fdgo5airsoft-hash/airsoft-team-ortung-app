@@ -7,10 +7,11 @@ import { GeoMap } from './map.js';
 import { loadArea, searchPlace } from './osm.js';
 import { loadRelief } from './relief.js';
 import { Holo } from './holo.js';
+import { Mini } from './mini.js';
 import * as store from './store.js';
 const { local } = store, $ = id => document.getElementById(id), now = () => Date.now();
 const onclick = (id, f) => $(id).addEventListener('click', f), show = (id, on) => { $(id).hidden = !on; };
-const map = new GeoMap($('map')), holo = new Holo($('gl'), $('over'));
+const map = new GeoMap($('map')), holo = new Holo($('gl'), $('over')), mini = new Mini($('mini'), document.querySelector('footer'), document.querySelector('header'));
 // In einer eingebetteten Vorschau sind GPS, Kamera und Netz gesperrt: dort läuft nur die Demo
 const embedded = self !== top;
 let net, team, me, code, demo = false, lastSent = { t: 0 }, lastT = 0, wake, gps, gpsError = '', online = false, areas = [], plans = [], heardAt = 0;
@@ -71,6 +72,11 @@ function refresh() {
   $('rally').lastElementChild.textContent = me.rally ? 'Sammeln beenden' : 'Sammeln hier';
   $('locate').classList.toggle('on', map.follow);
   drawTeam(); scale(); map.need(); if (holo.on) { Object.assign(holo, { players: L, rally: r, selected, me }); $('locate').classList.toggle('on', holo.follow); holo.need(); }
+  if (mini.on) {
+    Object.assign(mini, { players: L, rally: r, selected, me, areas: map.areas }); mini.need(); const b = selected && me.pos && selected.pos;
+    $('t-dist').textContent = b ? fmtDist(distance(me.pos, selected.pos)) : selected ? '–' : 'Alle'; $('t-name').textContent = selected ? [selected.name, sub(selected)].filter(Boolean).join(', ') : L.length ? 'Ganzes Team' : 'Noch niemand da';
+    for (const x of ['t-prev', 't-next']) $(x).disabled = !L.some(p => p.pos);
+  }
 }
 function scale() {
   const m = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 1e4, 5e4, 2e5, 1e6].find(v => v * map.pxPerM > 48) || 2e6;
@@ -104,7 +110,7 @@ function begin(link, opts) {
   link.onSelf = (pos, h) => { me.pos = pos; me.fixAt = now(); me.acc = 5; me.heading = h; moved(); };
   map.me = me; map.follow = true; map.areas = []; [...areas, ...(demo ? [demoArea()] : [])].forEach(a => map.addArea(a)); map.plans = demo ? [] : plans; map.tilesOn = !demo;
   if (demo) { map.goto(HOME, 17); map.follow = false; }
-  show('start', false); show('game', true); show('side', true); show('demo-box', demo); show('acts', !me.watch); show('m-invite', !demo); show('m-maps', !demo); show('osm', !demo);
+  show('start', false); show('game', true); show('side', true); show('demo-box', demo); show('acts', !me.watch); show('b-mini', !me.watch); show('m-mini', !me.watch); show('m-invite', !demo); show('m-maps', !demo); show('osm', !demo);
   document.body.classList.remove('home'); $('m-leave').textContent = demo ? 'Demo beenden' : 'Spiel verlassen';
   if (!demo) { local.set('session', { code, server: opts.server, name: me.name, watch: me.watch }); if (!me.watch) { startGps(); } else if (areas[0]) map.goto([areas[0].lat, areas[0].lon], 16); }
   link.start().catch(e => { note = 'Verbindung nicht möglich: ' + e.message; refresh(); });
@@ -129,7 +135,7 @@ function leave(home = true) {
 }
 setInterval(() => { if (!team) return; team.sweep(); poll?.(); push(); refresh(); }, 1000);
 
-function moved() { if (map.follow && me?.pos) { map.goto(me.pos); } if (map.headingUp && me?.heading != null) map.rot = -me.heading * Math.PI / 180; if (map.headingUp && me?.heading != null && holo.on) holo.yaw = me.heading * Math.PI / 180; map.need(); holo.need(); }
+function moved() { if (map.follow && me?.pos) { map.goto(me.pos); } if (map.headingUp && me?.heading != null) map.rot = -me.heading * Math.PI / 180; if (map.headingUp && me?.heading != null && holo.on) holo.yaw = me.heading * Math.PI / 180; map.need(); holo.need(); mini.need(); }
 let poll = null, asked = 0;
 function startGps() {
   if (!navigator.geolocation) { gpsError = 'Dieses Gerät hat kein GPS.'; return; }
@@ -179,7 +185,7 @@ onclick('north', () => { if (holo.on && !map.headingUp && Math.abs(Math.sin(holo
 onclick('team', () => { $('d-team').showModal(); drawTeam(); }); onclick('menu', () => $('d-menu').showModal()); onclick('c-close', () => select(null));
 for (const d of document.querySelectorAll('dialog')) { d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }); }
 onclick('m-leave', () => { $('d-menu').close(); leave(); });
-function night(on) { map.night = on; holo.setNight(on); document.documentElement.classList.toggle('night', on); $('m-night').ariaPressed = String(on); $('m-night').textContent = on ? 'Nachtmodus ist an' : 'Nachtmodus'; document.querySelector('[name=theme-color]').content = on ? '#080202' : '#f4ecd6'; local.set('night', on); map.need(); }
+function night(on) { map.night = on; holo.setNight(on); mini.night = on; mini.need(); document.documentElement.classList.toggle('night', on); $('m-night').ariaPressed = String(on); $('m-night').textContent = on ? 'Nachtmodus ist an' : 'Nachtmodus'; document.querySelector('[name=theme-color]').content = on ? '#080202' : '#f4ecd6'; local.set('night', on); map.need(); }
 onclick('m-night', () => night(!map.night));
 let tap = 0; onclick('m-pocket', () => { $('d-menu').close(); show('pocket', true); });
 $('pocket').addEventListener('pointerup', e => { if (e.timeStamp - tap < 450) { show('pocket', false); tap = 0; } else tap = e.timeStamp; });
@@ -201,14 +207,28 @@ async function openHolo() {
     try { a.relief = await loadRelief(a.lat, a.lon, a.radius, AbortSignal.timeout(12000)); const s = areas.find(x => x.id && x.id === a.id); if (s) { s.relief = a.relief; await saveAreas(); } say(''); } catch { say('Höhendaten gerade nicht erreichbar, das Gelände bleibt flach.'); }
   } else if (!a.relief) say('Ohne Netz keine Höhendaten, das Gelände bleibt flach.');
   opening = false; if (team !== game || picking) return;
-  show('holo', true); $('north').ariaLabel = 'Hologramm gerade stellen'; let ok = false;
+  closeMini(); show('holo', true); $('north').ariaLabel = 'Hologramm gerade stellen'; let ok = false;
   const [fx, fy] = (holo.area = a, me.pos ? holo.local(me.pos) : [0, 0]), inside = Math.hypot(fx, fy) < a.radius;
   Object.assign(holo, { fx: inside && !demo ? fx : 0, fy: inside && !demo ? fy : 0, follow: inside && !demo, yaw: -.5, pitch: 1, spin: demo && !matchMedia('(prefers-reduced-motion: reduce)').matches });
   try { ok = holo.open(a, demo ? 270 : Math.min(a.radius, 400)); } catch (e) { console.error(e); }
   if (!ok) { holo.on = false; show('holo', false); say('Dieses Gerät kann kein 3D anzeigen.'); return; }
   map.off = true; document.body.classList.add('holo'); show('strip', true); $('b-holo').ariaPressed = 'true'; holo.onTurn(); refresh();
 }
-function closeHolo() { if (!holo.on) return; holo.close(); map.off = false; document.body.classList.remove('holo'); show('holo', false); show('strip', false); $('b-holo').ariaPressed = 'false'; $('north').ariaLabel = 'Karte in Blickrichtung drehen'; map.need(); if (team) refresh(); }
+function closeHolo() { closeMini(); if (!holo.on) return; holo.close(); map.off = false; document.body.classList.remove('holo'); show('holo', false); show('strip', false); $('b-holo').ariaPressed = 'false'; $('north').ariaLabel = 'Karte in Blickrichtung drehen'; map.need(); if (team) refresh(); }
+// ---------- Minimap ----------
+function openMini() {
+  if (!team || me.watch) return;
+  closeHolo(); show('mini', true); show('track', true); document.body.classList.add('mini'); map.off = true; $('b-mini').ariaPressed = 'true'; $('b-mini').ariaLabel = 'Minimap schließen';
+  Object.assign(mini, { me, night: map.night }); mini.open();
+  if (!selected && me.pos) { const near = team.list().filter(p => p.pos).sort((a, b) => distance(me.pos, a.pos) - distance(me.pos, b.pos))[0]; if (near) select(near); }
+  if (me.pos && me.heading == null) say('Kein Kompass gefunden, Norden ist oben.'); refresh();
+}
+function closeMini() { if (!mini.on) return; mini.close(); map.off = false; show('mini', false); show('track', false); document.body.classList.remove('mini'); $('b-mini').ariaPressed = 'false'; $('b-mini').ariaLabel = 'Minimap'; map.need(); if (team) refresh(); }
+const hop = d => { // feste Reihenfolge nach Namen, dazwischen einmal „Alle“
+  const L = [null, ...team.list().filter(p => p.pos).sort((a, b) => a.name.localeCompare(b.name, 'de') || (a.id < b.id ? -1 : 1))]; navigator.vibrate?.(20); select(L[(Math.max(0, L.indexOf(selected)) + d + L.length) % L.length]);
+};
+onclick('t-prev', () => hop(-1)); onclick('t-next', () => hop(1)); mini.onTap = p => { if (p) select(p); };
+onclick('b-mini', () => mini.on ? closeMini() : openMini()); onclick('m-mini', () => { $('d-menu').close(); if (!mini.on) openMini(); });
 onclick('b-holo', () => holo.on ? closeHolo() : openHolo()); onclick('m-holo', () => { $('d-menu').close(); if (!holo.on) openHolo(); });
 holo.onTap = p => select(p); holo.onTurn = () => { $('b-spin').ariaPressed = String(holo.spin); $('locate').classList.toggle('on', holo.follow); };
 onclick('b-spin', () => { holo.spin = !holo.spin; holo.onTurn(); holo.need(); });

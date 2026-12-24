@@ -21,6 +21,9 @@
 <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></symbol>
 <symbol id="i-north" viewBox="0 0 24 24"><path d="M12 3l5 9H7z" fill="currentColor"/><path d="M7 12l5 9 5-9"/></symbol>
 <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="i-mini" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12L8.5 4.5M12 12l3.5-7.5"/><circle cx="16" cy="15" r="1.4" fill="currentColor"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
 <symbol id="i-spin" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/></symbol>
 <symbol id="i-hit" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="i-help" viewBox="0 0 24 24"><path d="M12 4v10M12 18.5v.5"/></symbol>
@@ -34,6 +37,8 @@
 
 <div id="holo" hidden><canvas id="gl"></canvas><canvas id="over" aria-label="Drehbares 3D-Hologramm des Geländes mit den Positionen des Teams"></canvas></div>
 
+<canvas id="mini" hidden aria-label="Runde Minimap in Blickrichtung mit den Positionen des Teams"></canvas>
+
 <div id="game" hidden>
   <header>
     <button id="team" class="pill"><svg><use href="#i-team"/></svg><span id="state">Verbinde…</span></button>
@@ -45,11 +50,18 @@
     <button id="north" class="round" aria-label="Karte in Blickrichtung drehen" aria-pressed="false"><svg><use href="#i-north"/></svg></button>
     <button id="locate" class="round" aria-label="Auf mich zentrieren"><svg><use href="#i-locate"/></svg></button>
     <button id="b-holo" class="round" aria-label="3D-Hologramm" aria-pressed="false"><svg><use href="#i-cube"/></svg></button>
+    <button id="b-mini" class="round" aria-label="Minimap" aria-pressed="false"><svg><use href="#i-mini"/></svg></button>
   </nav>
   <div id="scale"><i></i><span></span></div>
   <footer>
     <div id="strip" hidden><label for="r-ex">Höhen <output id="o-ex"></output></label><input type="range" id="r-ex" min="1" max="6" step="0.5" value="2"><button id="b-spin" aria-label="Von allein drehen" aria-pressed="false"><svg><use href="#i-spin"/></svg></button>
       <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">© OpenStreetMap, Höhen: Terrain Tiles, Copernicus EU-DEM, USGS</a></div>
+    <section id="track" hidden aria-label="Mitspieler verfolgen">
+      <button id="t-prev" aria-label="Vorheriger Mitspieler"><svg><use href="#i-prev"/></svg></button>
+      <div><strong id="t-dist"></strong><span id="t-name" aria-live="polite"></span></div>
+      <button id="t-next" aria-label="Nächster Mitspieler"><svg><use href="#i-next"/></svg></button>
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+    </section>
     <section id="card" hidden aria-live="polite">
       <svg id="c-arrow"><use href="#i-arrow"/></svg>
       <div><h2 id="c-name"></h2><p id="c-sub"></p></div><strong id="c-dist"></strong>
@@ -93,6 +105,7 @@
   <section class="stack">
     <button id="m-invite">Mitspieler einladen</button>
     <button id="m-maps">Karte und Feldplan</button>
+    <button id="m-mini">Minimap</button>
     <button id="m-holo">3D-Hologramm</button>
     <button id="m-night" aria-pressed="false">Nachtmodus</button>
     <button id="m-pocket">Taschenmodus</button>
